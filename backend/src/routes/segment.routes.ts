@@ -6,6 +6,7 @@ import {
   buildCohorts,
   buildMonthlyRetention,
 } from "../services/analytics/retention";
+import { retentionQuerySchema } from "../utils/validation";
 
 export const segmentRouter = Router();
 
@@ -92,10 +93,7 @@ segmentRouter.get(
   "/retention",
   asyncHandler(async (req, res) => {
     const workspaceId = req.auth!.workspaceId;
-    const months = Math.min(
-      36,
-      Math.max(1, Math.floor(Number(req.query.months) || 12))
-    );
+    const { months } = retentionQuerySchema.parse(req.query);
 
     const customersResult = await pool.query(
       `select id, first_order_at, orders_count from customers where workspace_id = $1`,

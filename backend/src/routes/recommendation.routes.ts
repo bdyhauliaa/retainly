@@ -12,18 +12,13 @@ import {
 } from "../services/recommendation";
 import { toCsv } from "../utils/format";
 import { badRequest } from "../utils/http";
+import { SEGMENT_VALUES } from "../utils/validation";
 
 export const recommendationRouter = Router();
 
 recommendationRouter.use(requireAuth);
 
-const SEGMENTS = [
-  "Champions",
-  "Loyal",
-  "Potential",
-  "At Risk",
-  "Hibernating",
-];
+const SEGMENT_SET = new Set<string>(SEGMENT_VALUES);
 
 recommendationRouter.get(
   "/",
@@ -100,9 +95,9 @@ recommendationRouter.get(
       throw badRequest("Pilih segmen yang akan diekspor.");
     }
 
-    if (!SEGMENTS.includes(segment)) {
+    if (!SEGMENT_SET.has(segment)) {
       throw badRequest(
-        `Segmen tidak valid. Pilih salah satu: ${SEGMENTS.join(", ")}.`
+        `Segmen tidak valid. Pilih salah satu: ${SEGMENT_VALUES.join(", ")}.`
       );
     }
 

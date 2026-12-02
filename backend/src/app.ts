@@ -9,6 +9,7 @@ import { customerRouter } from "./routes/customer.routes";
 import { dashboardRouter } from "./routes/dashboard.routes";
 import { recommendationRouter } from "./routes/recommendation.routes";
 import { segmentRouter } from "./routes/segment.routes";
+import { settingsRouter } from "./routes/settings.routes";
 import { uploadRouter } from "./routes/upload.routes";
 
 export const app = express();
@@ -32,6 +33,7 @@ app.use("/api/segments", segmentRouter);
 app.use("/api/churn", churnRouter);
 app.use("/api/clv", clvRouter);
 app.use("/api/recommendations", recommendationRouter);
+app.use("/api/settings", settingsRouter);
 
 app.use(notFoundHandler);
 app.use(errorHandler);

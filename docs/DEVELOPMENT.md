@@ -68,8 +68,9 @@ Backend `http://localhost:4000` · Frontend `http://localhost:5173` (proxy `/api
 |---|---|---|
 | `npm run dev` | backend / frontend | Jalankan dengan auto-reload |
 | `npm run typecheck` | keduanya | Cek tipe tanpa build |
-| `npm test` | backend | Jalankan smoke test dan unit test |
-| `npm run test:watch` | backend | Jalankan test dengan watch mode |
+| `npm test` | backend | Jalankan unit test (tanpa database) |
+| `npm run test:watch` | backend | Jalankan unit test dengan watch mode |
+| `npm run test:integration` | backend | Jalankan integration test (butuh database) |
 | `npm run build` | keduanya | Build produksi |
 | `npm run db:push` | backend | Sinkronkan schema ke database |
 | `npm run db:generate` | backend | Buat file migrasi SQL |
@@ -121,6 +122,8 @@ routes/ → services/ → db/ → response JSON
 | GET | `/api/clv` | Distribusi, top CLV, dan asumsi estimasi |
 | GET | `/api/recommendations` | Aksi per segmen + aturan churn |
 | GET | `/api/recommendations/export` | CSV kontak + pesan sadar status churn |
+| GET | `/api/settings` | Lihat settings workspace |
+| PATCH | `/api/settings` | Ubah settings + recompute analitik |
 
 Semua endpoint kecuali auth butuh header `Authorization: Bearer <token>`.
 
@@ -133,8 +136,15 @@ Semua endpoint kecuali auth butuh header `Authorization: Bearer <token>`.
 mengembalikan `assumptions` berisi margin, lifespan, dan minimum observasi.
 
 Export rekomendasi memilih pesan dengan urutan `churn > at-risk > segmen RFM`.
-Mengubah `churnMultiplier` atau formula CLV belum otomatis menghitung ulang
-data lama; upload ulang CSV atau recompute diperlukan.
+`PATCH /api/settings` menghitung ulang RFM/churn/CLV dari agregat pelanggan
+yang tersimpan. Jika data transaksi berubah, upload ulang CSV tetap diperlukan.
+
+Semua error memakai format `{ "error": "...", "details": ... }`. Detail teknis
+seperti stack trace dan query SQL tidak dikirim ke client. Dokumentasi lengkap
+ada di [api.md](api.md).
+
+`npm test` hanya menjalankan unit test. Integration test dijalankan terpisah
+dengan `npm run test:integration` dan membutuhkan database aktif.
 
 ---
 

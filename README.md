@@ -53,5 +53,6 @@ Seluruh data adalah **simulasi**, bukan data perusahaan nyata.
 ## Dokumentasi
 
 - [Panduan developer](docs/DEVELOPMENT.md) — setup, akun demo, format CSV, endpoint, alur Git
+- [Dokumentasi API](docs/api.md) — auth, endpoint, contoh request/response, settings
 - [Definisi metrik](docs/definisi-metrik.md) — rumus RFM, churn, retention, CLV
 - [ERD](docs/ERD.md) — skema database dan relasi
