@@ -91,7 +91,8 @@ export async function importTransactions(
 
   if (parsed.missing.length > 0) {
     throw badRequest(
-      `Kolom wajib tidak ditemukan: ${parsed.missing.join(", ")}. Unduh template untuk melihat format yang benar.`
+      `Kolom wajib tidak ditemukan: ${parsed.missing.join(", ")}. Unduh template untuk melihat format yang benar.`,
+      { missing: parsed.missing }
     );
   }
 
@@ -99,7 +100,17 @@ export async function importTransactions(
 
   if (cleaned.orders.length === 0) {
     throw badRequest(
-      "Tidak ada baris valid di file ini. Periksa kembali kolom order_date, total, dan customer_id."
+      "Tidak ada baris valid di file ini. Periksa kembali kolom order_date, total, dan customer_id.",
+      {
+        rowCount: cleaned.rowCount,
+        discardedCount: cleaned.discarded,
+        errorTotal: cleaned.errorTotal,
+        errorCounts: cleaned.errorCounts,
+        errors: cleaned.errors,
+        warnings: cleaned.warnings,
+        warningTotal: cleaned.warningTotal,
+        warningCounts: cleaned.warningCounts,
+      }
     );
   }
 
@@ -205,5 +216,10 @@ export async function importTransactions(
     customers: profiles.length,
     referenceDate,
     errors: cleaned.errors,
+    warnings: cleaned.warnings,
+    errorCounts: cleaned.errorCounts,
+    warningCounts: cleaned.warningCounts,
+    errorTotal: cleaned.errorTotal,
+    warningTotal: cleaned.warningTotal,
   };
 }

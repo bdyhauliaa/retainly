@@ -1,0 +1,6 @@
+order_id,order_date,customer_id,customer_name,phone,total,status
+R6-001,2024-01-01,C-1,Alpha,081111111111,100000,completed
+R6-002,2024-01-31,C-1,Alpha,081111111111,100000,completed
+R6-003,2024-02-01,C-2,Beta,082222222222,150000,completed
+R6-004,2024-03-01,C-2,Beta,082222222222,150000,completed
+R6-005,2024-04-01,C-3,Gamma,083333333333,200000,completed

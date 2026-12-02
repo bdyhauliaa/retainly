@@ -23,6 +23,8 @@ npm install
 npm run dev                   # http://localhost:5173
 ```
 
+Database Retainly berjalan di port **5434** agar tidak bentrok dengan proyek lain di port 5433.
+
 ---
 
 ## Fitur
@@ -30,7 +32,7 @@ npm run dev                   # http://localhost:5173
 - **Import** — unggah CSV, validasi, dan ringkasan baris yang dibuang
 - **Dashboard** — KPI retensi, tren pendapatan, sebaran segmen, prioritas win-back
 - **Pelanggan** — pencarian, filter segmen/status, detail 360 + riwayat transaksi
-- **Segmen** — RFM 5×5, status churn, retensi per kohort
+- **Segmen** — kartu segmen, RFM per pelanggan (API matriks 5×5), retensi per kohort
 - **Nilai Pelanggan** — distribusi CLV dan pelanggan bernilai tertinggi
 - **Rekomendasi** — aksi per segmen + export CSV kontak & template WhatsApp
 
@@ -51,5 +53,6 @@ Seluruh data adalah **simulasi**, bukan data perusahaan nyata.
 ## Dokumentasi
 
 - [Panduan developer](docs/DEVELOPMENT.md) — setup, akun demo, format CSV, endpoint, alur Git
+- [Dokumentasi API](docs/api.md) — auth, endpoint, contoh request/response, settings
 - [Definisi metrik](docs/definisi-metrik.md) — rumus RFM, churn, retention, CLV
 - [ERD](docs/ERD.md) — skema database dan relasi

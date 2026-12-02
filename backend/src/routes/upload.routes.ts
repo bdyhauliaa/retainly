@@ -8,6 +8,7 @@ import { asyncHandler, requireAuth } from "../middleware";
 import { uploadCsv } from "../middleware/upload";
 import { importTransactions } from "../services/import.service";
 import { badRequest, notFound } from "../utils/http";
+import { uuidSchema } from "../utils/validation";
 
 export const uploadRouter = Router();
 
@@ -80,10 +81,11 @@ uploadRouter.get(
 uploadRouter.get(
   "/:id",
   asyncHandler(async (req, res) => {
+    const uploadId = uuidSchema.parse(req.params.id);
     const [row] = await db
       .select()
       .from(uploads)
-      .where(eq(uploads.id, req.params.id))
+      .where(eq(uploads.id, uploadId))
       .limit(1);
 
     if (!row || row.workspaceId !== req.auth!.workspaceId) {
