@@ -11,11 +11,22 @@ const statusOf = (
   return "churn";
 };
 
+/**
+ * Churn rule-based:
+ * - Pelanggan >=2 order memakai interval pembeliannya sendiri.
+ * - Pelanggan 1 order memakai median interval global.
+ * - Interval tidak dibulatkan sebelum status ditentukan.
+ * - Order di hari yang sama memakai interval minimum 1 hari.
+ * Tidak ada Machine Learning di fungsi ini.
+ */
 export function assignChurn(
   customers: ScoredCustomer[],
   referenceDate: string,
   multiplier = 2
 ): ChurnCustomer[] {
+  const safeMultiplier =
+    Number.isFinite(multiplier) && multiplier >= 1 ? multiplier : 2;
+
   const intervals = customers
     .filter((customer) => customer.ordersCount >= 2)
     .map((customer) => {
@@ -33,14 +44,16 @@ export function assignChurn(
           (customer.ordersCount - 1)
         : 0;
 
-    const interval = Math.max(1, ownInterval > 0 ? ownInterval : globalInterval);
+    const interval =
+      customer.ordersCount >= 2
+        ? Math.max(1, ownInterval)
+        : Math.max(1, globalInterval);
     const daysSinceLast = daysBetween(customer.lastOrderAt, referenceDate);
 
     return {
       ...customer,
       daysSinceLast,
-      intervalDays: Math.round(interval),
-      churnStatus: statusOf(daysSinceLast, interval, multiplier),
+      churnStatus: statusOf(daysSinceLast, interval, safeMultiplier),
     };
   });
 }

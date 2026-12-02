@@ -108,10 +108,16 @@ const NON_REVENUE_STATUSES = new Set([
   "refunded",
   "failed",
   "expired",
+  "pending",
+  "processing",
+  "unpaid",
+  "awaiting_payment",
   "batal",
   "dikembalikan",
   "gagal",
   "kedaluwarsa",
+  "menunggu",
+  "diproses",
 ]);
 
 const KNOWN_STATUSES = new Set([

@@ -164,7 +164,7 @@ test("cleaner menolak tanggal masa depan dan tanggal tidak valid", () => {
 test("cleaner membuang status non-revenue dan memberi warning status asing", () => {
   const cancelled = cleanRows([makeRow({ status: "refunded" })]);
   const unknown = cleanRows([
-    makeRow({ order_id: "O-2", status: "processing" }),
+    makeRow({ order_id: "O-2", status: "on_hold" }),
   ]);
 
   assert.equal(cancelled.orders.length, 0);
@@ -172,6 +172,18 @@ test("cleaner membuang status non-revenue dan memberi warning status asing", () 
   assert.equal(unknown.orders.length, 1);
   assert.equal(unknown.warningTotal, 1);
   assert.match(unknown.warnings[0].reason, /tidak dikenali/);
+});
+
+test("cleaner membuang status pending dan processing", () => {
+  const result = cleanRows([
+    makeRow({ status: "pending" }),
+    makeRow({ order_id: "O-2", status: "processing" }),
+  ]);
+
+  assert.equal(result.orders.length, 0);
+  assert.equal(result.errorTotal, 2);
+  assert.equal(result.errorCounts["status pending diabaikan"], 1);
+  assert.equal(result.errorCounts["status processing diabaikan"], 1);
 });
 
 test("cleaner membuang order_id duplikat", () => {

@@ -44,7 +44,6 @@ export interface ScoredCustomer extends CustomerAggregate {
 export interface ChurnCustomer extends ScoredCustomer {
   churnStatus: ChurnStatus;
   daysSinceLast: number;
-  intervalDays: number;
 }
 
 export interface ValuedCustomer extends ChurnCustomer {

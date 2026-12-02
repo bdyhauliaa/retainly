@@ -86,15 +86,25 @@ konsekuensi metode relatif, bukan error.
    interval = (order terakhir − order pertama) / (jumlah order − 1)
    ```
 
-2. Ambil **median** seluruh interval sebagai interval global.
-3. Pelanggan dengan satu order memakai interval global.
-4. Status:
+2. Pelanggan dengan ≥2 order memakai interval miliknya sendiri.
+3. Pelanggan dengan satu order memakai **median interval global** dari pelanggan
+   yang punya ≥2 order. Jika tidak ada, fallback 30 hari.
+4. Interval tidak dibulatkan sebelum status ditentukan. Order di hari yang sama
+   memakai interval minimum 1 hari.
+5. Status:
 
    | Status | Kondisi |
    |---|---|
    | `active` | hari sejak order terakhir ≤ 1× interval |
    | `at-risk` | 1× interval < hari ≤ 2× interval |
    | `churn` | hari > 2× interval |
+
+`multiplier` at-risk dibaca dari `workspaces.settings.churnMultiplier`, default
+`2`. Mengubah multiplier membutuhkan upload ulang atau recompute karena status
+disimpan saat import.
+
+Status order yang belum final seperti `pending`, `processing`, `unpaid`, dan
+`awaiting_payment` tidak dihitung sebagai transaksi pada versi ini.
 
 > Tidak ada machine learning di versi ini. Jangan menyebutnya "prediksi AI".
 
@@ -113,6 +123,21 @@ pelanggan dengan ≥2 order / total pelanggan
 - Kohort = bulan order pertama pelanggan.
 - Pelanggan dianggap *retained* pada bulan ke-*n* jika punya minimal satu order di bulan itu.
 - Ditampilkan 12 bulan pertama (M0–M11).
+- M0 selalu 100% karena M0 adalah baseline bulan pertama, bukan angka retensi
+  pelanggan yang kembali.
+
+**Monthly retention**
+
+```
+eligible = pelanggan yang aktif di bulan M−1
+retained = pelanggan eligible yang juga aktif di bulan M
+rate     = retained / eligible
+```
+
+- Default 12 bulan terakhir; dapat diatur dengan `?months=12` (1–36).
+- Bulan pertama dataset tidak punya pembanding sehingga tidak menghasilkan baris.
+- Bulan terakhir bisa parsial karena tanggal acuan adalah order terakhir, bukan
+  akhir bulan kalender.
 
 ---
 

@@ -2,7 +2,10 @@ import { Router } from "express";
 import { pool } from "../db/client";
 import { asyncHandler, requireAuth } from "../middleware";
 import { buildRfmMatrix } from "../services/analytics/rfm";
-import { buildCohorts } from "../services/analytics/retention";
+import {
+  buildCohorts,
+  buildMonthlyRetention,
+} from "../services/analytics/retention";
 
 export const segmentRouter = Router();
 
@@ -89,6 +92,10 @@ segmentRouter.get(
   "/retention",
   asyncHandler(async (req, res) => {
     const workspaceId = req.auth!.workspaceId;
+    const months = Math.min(
+      36,
+      Math.max(1, Math.floor(Number(req.query.months) || 12))
+    );
 
     const customersResult = await pool.query(
       `select id, first_order_at, orders_count from customers where workspace_id = $1`,
@@ -118,12 +125,18 @@ segmentRouter.get(
     }
 
     const cohorts = buildCohorts(firstOrderByCustomer, orderMonthsByCustomer);
+    const monthlyRetention = buildMonthlyRetention(
+      orderMonthsByCustomer,
+      months
+    );
     const totalCustomers = firstOrderByCustomer.size;
 
     res.json({
       repeatRate: totalCustomers > 0 ? repeaters / totalCustomers : 0,
       totalCustomers,
+      periodMonths: months,
       cohorts,
+      monthlyRetention,
     });
   })
 );

@@ -28,10 +28,9 @@ Aturan cleaning yang berlaku:
   `1.234.567`, `1,234.56`, dan `Rp 1.234,56`. Notasi ilmiah, huruf acak, dan
   pemisah tidak beraturan ditolak.
 - `total`/`total_amount` kosong, nol, negatif, atau tidak valid dibuang.
-- Status `cancelled`, `returned`, `refunded`, `failed`, dan `expired` dibuang.
-  Status lain yang tidak dikenali tetap dihitung dan dicatat sebagai warning.
-  Status seperti `pending`/`processing` saat ini ikut dihitung dengan warning;
-  masukkan ke daftar non-revenue jika kebijakan bisnis menganggapnya belum final.
+- Status `cancelled`, `returned`, `refunded`, `failed`, `expired`, `pending`,
+  `processing`, `unpaid`, dan `awaiting_payment` dibuang. Status lain yang tidak
+  dikenali tetap dihitung dan dicatat sebagai warning.
 - `qty`/`quantity`, `price`, dan `product_id` hanya metadata. Jika formatnya
   salah, order tetap dipakai dan warning dicatat.
 - Header kosong/duplikat, file kosong, dan file tanpa baris data ditolak.
@@ -117,7 +116,8 @@ routes/ → services/ → db/ → response JSON
 | GET | `/api/customers/:id` | Detail + riwayat order |
 | GET | `/api/segments` | Agregat per segmen |
 | GET | `/api/segments/rfm-matrix` | Matriks RFM 5×5 (25 sel) |
-| GET | `/api/segments/retention` | Repeat rate + kohort |
+| GET | `/api/segments/retention?months=12` | Repeat rate, kohort, retensi bulanan |
+| GET | `/api/churn/summary` | Ringkasan status churn + top risiko |
 | GET | `/api/clv` | Distribusi & top CLV |
 | GET | `/api/recommendations` | Aksi per segmen |
 | GET | `/api/recommendations/export` | CSV kontak + pesan |
@@ -126,6 +126,12 @@ Semua endpoint kecuali auth butuh header `Authorization: Bearer <token>`.
 
 `GET /api/segments/rfm-matrix` mengembalikan `cells` berisi 25 kombinasi R×F
 (termasuk sel nol) dan `totals` berisi jumlah pelanggan serta pendapatan.
+
+`/api/segments/retention` juga mengembalikan `monthlyRetention` dan
+`periodMonths`. `/api/churn/summary` mengembalikan jumlah status churn,
+`thresholdMultiplier`, serta daftar pelanggan prioritas. Mengubah
+`churnMultiplier` di settings belum otomatis menghitung ulang data lama;
+upload ulang CSV atau recompute diperlukan.
 
 ---
 
