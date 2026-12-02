@@ -45,6 +45,8 @@ Backend `http://localhost:4000` · Frontend `http://localhost:5173` (proxy `/api
 |---|---|---|
 | `npm run dev` | backend / frontend | Jalankan dengan auto-reload |
 | `npm run typecheck` | keduanya | Cek tipe tanpa build |
+| `npm test` | backend | Jalankan smoke test dan unit test |
+| `npm run test:watch` | backend | Jalankan test dengan watch mode |
 | `npm run build` | keduanya | Build produksi |
 | `npm run db:push` | backend | Sinkronkan schema ke database |
 | `npm run db:generate` | backend | Buat file migrasi SQL |
@@ -56,7 +58,7 @@ Backend `http://localhost:4000` · Frontend `http://localhost:5173` (proxy `/api
 ## 3. Arsitektur singkat
 
 ```
-React (5173) ──/api──> Express (4000) ──Drizzle──> PostgreSQL (5433)
+React (5173) ──/api──> Express (4000) ──Drizzle──> PostgreSQL (5434)
 ```
 
 Alur satu request:
@@ -156,7 +158,7 @@ feature/nama-fitur ← pekerjaan masing-masing
 | Gejala | Penyebab | Solusi |
 |---|---|---|
 | `Database tidak bisa dihubungi` | Docker belum jalan | Buka Docker Desktop, `docker compose up -d` |
-| `port is already allocated` | Port 5432/5433 dipakai | Ubah mapping di `docker-compose.yml` |
+| `port is already allocated` | Port 5434 dipakai proses lain | Ubah mapping di `docker-compose.yml`, `.env.example`, `env.ts`, dan `drizzle.config.ts` |
 | Dashboard kosong | Belum ada data | Login demo lalu `npm run db:seed` |
 | Data aneh setelah ubah rumus | Data lama belum dihitung ulang | Upload ulang CSV |
 | `401` terus | Token kedaluwarsa | Logout, login lagi |

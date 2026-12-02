@@ -8,7 +8,7 @@ export default defineConfig({
   dbCredentials: {
     url:
       process.env.DATABASE_URL ??
-      "postgresql://retainly:retainly@localhost:5433/retainly",
+      "postgresql://retainly:retainly@localhost:5434/retainly",
   },
   verbose: true,
   strict: false,

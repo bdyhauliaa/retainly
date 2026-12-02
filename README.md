@@ -23,6 +23,8 @@ npm install
 npm run dev                   # http://localhost:5173
 ```
 
+Database Retainly berjalan di port **5434** agar tidak bentrok dengan proyek lain di port 5433.
+
 ---
 
 ## Fitur
