@@ -32,7 +32,7 @@ Database Retainly berjalan di port **5434** agar tidak bentrok dengan proyek lai
 - **Import** — unggah CSV, validasi, dan ringkasan baris yang dibuang
 - **Dashboard** — KPI retensi, tren pendapatan, sebaran segmen, prioritas win-back
 - **Pelanggan** — pencarian, filter segmen/status, detail 360 + riwayat transaksi
-- **Segmen** — RFM 5×5, status churn, retensi per kohort
+- **Segmen** — kartu segmen, RFM per pelanggan (API matriks 5×5), retensi per kohort
 - **Nilai Pelanggan** — distribusi CLV dan pelanggan bernilai tertinggi
 - **Rekomendasi** — aksi per segmen + export CSV kontak & template WhatsApp
 

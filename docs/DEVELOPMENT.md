@@ -116,12 +116,16 @@ routes/ → services/ → db/ → response JSON
 | GET | `/api/customers` | Cari, filter, paginasi |
 | GET | `/api/customers/:id` | Detail + riwayat order |
 | GET | `/api/segments` | Agregat per segmen |
+| GET | `/api/segments/rfm-matrix` | Matriks RFM 5×5 (25 sel) |
 | GET | `/api/segments/retention` | Repeat rate + kohort |
 | GET | `/api/clv` | Distribusi & top CLV |
 | GET | `/api/recommendations` | Aksi per segmen |
 | GET | `/api/recommendations/export` | CSV kontak + pesan |
 
 Semua endpoint kecuali auth butuh header `Authorization: Bearer <token>`.
+
+`GET /api/segments/rfm-matrix` mengembalikan `cells` berisi 25 kombinasi R×F
+(termasuk sel nol) dan `totals` berisi jumlah pelanggan serta pendapatan.
 
 ---
 

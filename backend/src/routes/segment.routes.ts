@@ -1,6 +1,7 @@
 import { Router } from "express";
 import { pool } from "../db/client";
 import { asyncHandler, requireAuth } from "../middleware";
+import { buildRfmMatrix } from "../services/analytics/rfm";
 import { buildCohorts } from "../services/analytics/retention";
 
 export const segmentRouter = Router();
@@ -49,6 +50,38 @@ segmentRouter.get(
       })),
       totals: { customers: totalCustomers, revenue: totalRevenue },
     });
+  })
+);
+
+segmentRouter.get(
+  "/rfm-matrix",
+  asyncHandler(async (req, res) => {
+    const workspaceId = req.auth!.workspaceId;
+
+    const result = await pool.query(
+      `select
+         rfm_r as r,
+         rfm_f as f,
+         count(*)::int as customers,
+         coalesce(sum(total_spend), 0)::float8 as revenue
+       from customers
+       where workspace_id = $1
+         and rfm_r between 1 and 5
+         and rfm_f between 1 and 5
+       group by rfm_r, rfm_f`,
+      [workspaceId]
+    );
+
+    res.json(
+      buildRfmMatrix(
+        result.rows.map((row) => ({
+          r: Number(row.r),
+          f: Number(row.f),
+          customers: Number(row.customers),
+          revenue: Number(row.revenue),
+        }))
+      )
+    );
   })
 );
 

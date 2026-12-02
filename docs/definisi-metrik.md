@@ -34,14 +34,32 @@ Untuk setiap pelanggan:
 | **F** (Frequency) | jumlah order unik |
 | **M** (Monetary) | total belanja |
 
-Setiap dimensi diberi skor **1–5** memakai peringkat (kuintil):
+Setiap dimensi diberi skor **1–5** memakai peringkat (kuintil). Nilai yang sama
+memakai **midrank** agar tidak ada pelanggan yang dirugikan hanya karena urutan
+di array:
 
 ```
-skor = 1 + floor(peringkat / (jumlah_pelanggan − 1) × 4.999)
+less    = jumlah nilai yang lebih kecil dari x
+equal   = jumlah nilai yang sama dengan x
+rank    = less + (equal − 1) / 2
+skor    = 1 + floor(rank / (jumlah_pelanggan − 1) × 4.999)
 ```
+
+Skor kemudian di-clamp ke rentang 1–5.
+
+Contoh:
+
+| Nilai | Skor |
+|---|---|
+| `[10, 10, 20, 30, 40]` | `[1, 1, 3, 4, 5]` |
+| `[10, 20, 30, 40, 40]` | `[1, 2, 3, 5, 5]` |
+| `[5, 5, 5, 5]` | `[3, 3, 3, 3]` |
 
 - R dibalik: makin kecil jarak harinya, makin tinggi skornya (`6 − skor`).
 - F dan M: makin besar, makin tinggi.
+- Jika semua nilai sama, semua pelanggan mendapat skor 3 (netral).
+- Jika hanya ada satu pelanggan, tidak ada pembanding. Fallback yang dipakai:
+  `R = 5`, `F = min(5, jumlah order)`, `M = 3`, lalu segmen dihitung dari R/F.
 
 ### Segmen
 
@@ -52,6 +70,11 @@ skor = 1 + floor(peringkat / (jumlah_pelanggan − 1) × 4.999)
 | **Potential** | R ≥ 4 dan F ≤ 2 | Dorong pembelian kedua (ongkir 48 jam) |
 | **At Risk** | R ≤ 2 dan F ≥ 3 | Win-back personal, tenggat 7 hari |
 | **Hibernating** | sisanya | Satu reaktivasi terakhir, lalu berhenti |
+
+Label segmen memakai skor R dan F. Skor M tetap dihitung dan disimpan untuk
+analisis nilai pelanggan/CLV, tetapi tidak mengubah label segmen pada versi ini.
+Dataset dengan variasi rendah dapat menghasilkan banyak skor yang sama; itu
+konsekuensi metode relatif, bukan error.
 
 ---
 
