@@ -40,7 +40,10 @@ export const requireAuth: RequestHandler = (
 
 export const errorHandler: ErrorRequestHandler = (err, _req, res, _next) => {
   if (err instanceof HttpError) {
-    res.status(err.status).json({ error: err.message });
+    res.status(err.status).json({
+      error: err.message,
+      ...(err.details !== undefined ? { details: err.details } : {}),
+    });
     return;
   }
 

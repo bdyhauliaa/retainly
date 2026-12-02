@@ -16,6 +16,9 @@ Setelah pembersihan, setiap baris valid menjadi satu **order**:
 | `customer_id` | teks | ID pelanggan dari file |
 | `total` | bilangan bulat | rupiah, tanpa desimal |
 
+`total_amount` diterima sebagai alias `total`; jika kedua kolom ada, nilainya harus sama.
+Satu baris CSV mewakili satu order, sehingga `order_id` duplikat dibuang.
+
 **Tanggal acuan** = tanggal order terakhir di dataset (bukan tanggal hari ini), supaya hasil
 konsisten walau file diunggah kapan saja.
 

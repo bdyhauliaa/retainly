@@ -10,11 +10,35 @@ Dokumen ini untuk Rambat & Aulia saat mengerjakan kode. Untuk cara menjalankan a
 demo@retainly.id / retainly123
 ```
 
-Kolom **wajib** CSV: `order_id`, `order_date`, `customer_id`, `total`
-Kolom opsional: `customer_name`, `phone`, `product`, `qty`, `channel`, `status`
-Contoh: `backend/data/samples/template_transaksi.csv`
+Kolom **wajib** CSV: `order_id`, `order_date`, `customer_id`, dan salah satu
+`total` atau `total_amount`.
 
-Baris tanpa kolom wajib, `total` ≤ 0, status `cancelled`/`returned`, dan `order_id` duplikat otomatis dibuang.
+- `total_amount` adalah alias `total`. Jika keduanya ada, nilainya harus sama.
+- Kolom metadata opsional: `customer_name`, `phone`, `product_id`, `product`,
+  `qty`/`quantity`, `price`, `channel`, `status`.
+- Contoh: `backend/data/samples/template_transaksi.csv`
+
+Aturan cleaning yang berlaku:
+
+- **Satu baris = satu order.** `order_id` duplikat dibuang, bukan dijumlahkan.
+- Tanggal yang didukung: `YYYY-MM-DD`, `YYYY/MM/DD`, `DD/MM/YYYY`,
+  `DD-MM-YYYY`, dan timestamp setelah tanggal. Tanggal tidak valid atau
+  tanggal masa depan ditolak.
+- Nominal menerima format umum rupiah seperti `89000`, `Rp 89.000`,
+  `1.234.567`, `1,234.56`, dan `Rp 1.234,56`. Notasi ilmiah, huruf acak, dan
+  pemisah tidak beraturan ditolak.
+- `total`/`total_amount` kosong, nol, negatif, atau tidak valid dibuang.
+- Status `cancelled`, `returned`, `refunded`, `failed`, dan `expired` dibuang.
+  Status lain yang tidak dikenali tetap dihitung dan dicatat sebagai warning.
+  Status seperti `pending`/`processing` saat ini ikut dihitung dengan warning;
+  masukkan ke daftar non-revenue jika kebijakan bisnis menganggapnya belum final.
+- `qty`/`quantity`, `price`, dan `product_id` hanya metadata. Jika formatnya
+  salah, order tetap dipakai dan warning dicatat.
+- Header kosong/duplikat, file kosong, dan file tanpa baris data ditolak.
+
+Respons upload menyertakan `errors`/`warnings` (maksimal 50 contoh),
+`errorCounts`/`warningCounts` (agregat semua alasan), serta
+`errorTotal`/`warningTotal`.
 
 ---
 
