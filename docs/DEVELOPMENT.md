@@ -4,6 +4,20 @@ Dokumen ini untuk Rambat & Aulia saat mengerjakan kode. Untuk cara menjalankan a
 
 ---
 
+## 0. Akun demo & format CSV
+
+```
+demo@retainly.id / retainly123
+```
+
+Kolom **wajib** CSV: `order_id`, `order_date`, `customer_id`, `total`
+Kolom opsional: `customer_name`, `phone`, `product`, `qty`, `channel`, `status`
+Contoh: `backend/data/samples/template_transaksi.csv`
+
+Baris tanpa kolom wajib, `total` ≤ 0, status `cancelled`/`returned`, dan `order_id` duplikat otomatis dibuang.
+
+---
+
 ## 1. Setup awal
 
 ```bash
