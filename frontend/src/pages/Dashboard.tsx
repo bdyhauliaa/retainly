@@ -93,9 +93,9 @@ export function Dashboard() {
           hint={rupiah(data.kpi.revenue)}
         />
         <KpiCard
-          label="Pelanggan berisiko"
+          label="Pelanggan At Risk"
           value={numberId(data.kpi.atRisk)}
-          hint={`${numberId(data.kpi.churn)} sudah churn`}
+          hint={`${numberId(data.kpi.churn)} pelanggan sudah churn`}
           tone="warning"
         />
       </div>
@@ -172,11 +172,10 @@ export function Dashboard() {
         <div className="flex items-center justify-between border-b border-slate-200 px-5 py-4">
           <div>
             <h2 className="text-sm font-semibold text-slate-900">
-              Pelanggan berisiko dengan nilai tertinggi
+              Pelanggan At Risk dengan nilai tertinggi
             </h2>
             <p className="text-xs text-slate-500">
-              Prioritas win-back minggu ini — status berisiko dihitung dari jeda
-              pembelian, bukan dari segmen RFM.
+              Dulu sering membeli, sekarang mulai menghilang — prioritas win-back.
             </p>
           </div>
           <Link to="/customers?status=at-risk" className="text-xs font-semibold text-brand-600">

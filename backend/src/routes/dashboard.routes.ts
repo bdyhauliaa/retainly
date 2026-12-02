@@ -16,7 +16,7 @@ dashboardRouter.get(
          count(*)::int as customers,
          count(*) filter (where orders_count >= 2)::int as repeaters,
          coalesce(sum(total_spend), 0)::float8 as revenue,
-         count(*) filter (where churn_status = 'at-risk')::int as at_risk,
+         count(*) filter (where segment = 'At Risk')::int as at_risk,
          count(*) filter (where churn_status = 'churn')::int as churn,
          coalesce(avg(clv_estimate), 0)::float8 as avg_clv,
          coalesce(avg(orders_count), 0)::float8 as avg_orders
@@ -59,8 +59,8 @@ dashboardRouter.get(
          id, name, external_id, segment, days_since_last,
          total_spend::float8 as total_spend, clv_estimate::float8 as clv_estimate
        from customers
-       where workspace_id = $1 and churn_status = 'at-risk'
-       order by (segment = 'At Risk') desc, total_spend desc
+       where workspace_id = $1 and segment = 'At Risk'
+       order by total_spend desc
        limit 8`,
       [workspaceId]
     );
