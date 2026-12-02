@@ -152,13 +152,19 @@ Dengan:
 
 ```
 AOV              = total belanja / jumlah order
+observasi        = max(1, (order terakhir − order pertama) / 30,44)
+bulan aktif      = max(3, observasi)
 frekuensi/tahun  = (jumlah order / bulan aktif) × 12
-bulan aktif      = max(1, (order terakhir − order pertama) / 30,44)
 margin           = 30%   (asumsi)
 masa aktif       = 12 bulan (asumsi)
 ```
 
-CLV estimasi selalu diberi label **estimasi**, bukan nilai pasti.
+Minimum **3 bulan observasi** mencegah annualisasi ekstrem untuk pelanggan baru.
+Contoh: pelanggan satu order dengan total Rp100.000 memiliki estimasi
+`Rp100.000 × 4 × 30% = Rp120.000` (1,2× belanja historis), bukan 3,6×.
+
+CLV estimasi selalu diberi label **estimasi**, bukan nilai pasti. Margin dan
+masa aktif adalah asumsi bisnis, bukan hasil prediksi model.
 
 ---
 
@@ -173,6 +179,23 @@ Lima aturan tetap, satu per segmen (tersimpan di tabel `recommendations`):
 | Potential | Insentif order kedua | WhatsApp | "Ongkir pesanan berikutnya kami tanggung 48 jam…" |
 | At Risk | Win-back 7 hari | WhatsApp | "Kami simpan voucher khusus untuk Kakak…" |
 | Hibernating | Reaktivasi terakhir | WhatsApp | "Ini pesan terakhir dari kami untuk sementara…" |
+
+Dua aturan tambahan dipakai untuk status churn:
+
+| Status | Aksi | Template |
+|---|---|---|
+| `at-risk` | Cegah churn dengan win-back personal | Voucher 7 hari |
+| `churn` | Win-back terakhir | Satu penawaran reaktivasi terakhir |
+
+Urutan pemilihan pesan untuk export:
+
+```text
+churn > at-risk > segmen RFM
+```
+
+Artinya, pelanggan `Loyal` yang sudah berstatus `churn` tetap mendapat pesan
+win-back, bukan cross-sell. Kartu rekomendasi di halaman tetap menampilkan lima
+segmen; `churnRules` tersedia di response API untuk kebutuhan tampilan tambahan.
 
 Export CSV berisi: `customer_id`, `nama`, `no_whatsapp`, `segmen`, `status_churn`,
 `hari_sejak_order_terakhir`, `total_belanja`, `pesan`.

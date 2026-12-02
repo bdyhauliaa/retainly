@@ -118,9 +118,9 @@ routes/ → services/ → db/ → response JSON
 | GET | `/api/segments/rfm-matrix` | Matriks RFM 5×5 (25 sel) |
 | GET | `/api/segments/retention?months=12` | Repeat rate, kohort, retensi bulanan |
 | GET | `/api/churn/summary` | Ringkasan status churn + top risiko |
-| GET | `/api/clv` | Distribusi & top CLV |
-| GET | `/api/recommendations` | Aksi per segmen |
-| GET | `/api/recommendations/export` | CSV kontak + pesan |
+| GET | `/api/clv` | Distribusi, top CLV, dan asumsi estimasi |
+| GET | `/api/recommendations` | Aksi per segmen + aturan churn |
+| GET | `/api/recommendations/export` | CSV kontak + pesan sadar status churn |
 
 Semua endpoint kecuali auth butuh header `Authorization: Bearer <token>`.
 
@@ -129,9 +129,12 @@ Semua endpoint kecuali auth butuh header `Authorization: Bearer <token>`.
 
 `/api/segments/retention` juga mengembalikan `monthlyRetention` dan
 `periodMonths`. `/api/churn/summary` mengembalikan jumlah status churn,
-`thresholdMultiplier`, serta daftar pelanggan prioritas. Mengubah
-`churnMultiplier` di settings belum otomatis menghitung ulang data lama;
-upload ulang CSV atau recompute diperlukan.
+`thresholdMultiplier`, serta daftar pelanggan prioritas. `/api/clv`
+mengembalikan `assumptions` berisi margin, lifespan, dan minimum observasi.
+
+Export rekomendasi memilih pesan dengan urutan `churn > at-risk > segmen RFM`.
+Mengubah `churnMultiplier` atau formula CLV belum otomatis menghitung ulang
+data lama; upload ulang CSV atau recompute diperlukan.
 
 ---
 

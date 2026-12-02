@@ -1,10 +1,13 @@
-export interface RecommendationRule {
-  segment: string;
+export interface RecommendationContent {
   title: string;
   action: string;
   channel: string;
   template: string;
   priority: number;
+}
+
+export interface RecommendationRule extends RecommendationContent {
+  segment: string;
 }
 
 export const RECOMMENDATION_RULES: RecommendationRule[] = [
@@ -59,6 +62,51 @@ export const RECOMMENDATION_RULES: RecommendationRule[] = [
     priority: 3,
   },
 ];
+
+export const CHURN_RECOMMENDATIONS: Record<
+  "at-risk" | "churn",
+  RecommendationContent
+> = {
+  "at-risk": {
+    title: "Cegah churn pelanggan",
+    action:
+      "Kirim win-back personal sebelum pelanggan melewati ambang churn; tawarkan voucher dengan tenggat jelas.",
+    channel: "WhatsApp",
+    template:
+      "Hai {nama}, kami melihat sudah lama tidak ada pesanan. Kami simpan voucher khusus untuk Kakak, berlaku 7 hari. Mau kami bantu pilihkan produknya?",
+    priority: 1,
+  },
+  churn: {
+    title: "Win-back terakhir",
+    action:
+      "Kirim satu penawaran reaktivasi terakhir; jika tidak direspons, keluarkan dari kampanye.",
+    channel: "WhatsApp",
+    template:
+      "Hai {nama}, ini pesan terakhir dari kami untuk sementara. Kalau masih tertarik, balas pesan ini dan kami kirimkan penawaran khusus. Terima kasih sudah pernah berbelanja.",
+    priority: 1,
+  },
+};
+
+const FALLBACK_RECOMMENDATION: RecommendationContent = {
+  title: "Pertahankan pelanggan",
+  action: "Kirim penawaran yang relevan dan ajak pelanggan bertransaksi kembali.",
+  channel: "WhatsApp",
+  template: "Hai {nama}, ada penawaran khusus untuk Kakak. Mau kami kirimkan detailnya?",
+  priority: 3,
+};
+
+/**
+ * Status churn adalah sinyal yang lebih mendesak daripada label segmen.
+ * Churn menang atas at-risk, at-risk menang atas aturan segmen.
+ */
+export function recommendationForCustomer(
+  segmentRule: RecommendationContent | undefined,
+  churnStatus: string
+): RecommendationContent {
+  if (churnStatus === "churn") return CHURN_RECOMMENDATIONS.churn;
+  if (churnStatus === "at-risk") return CHURN_RECOMMENDATIONS["at-risk"];
+  return segmentRule ?? FALLBACK_RECOMMENDATION;
+}
 
 export const renderTemplate = (
   template: string,
