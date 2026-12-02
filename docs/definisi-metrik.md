@@ -1,0 +1,127 @@
+# Definisi Metrik
+
+Dokumen ini mengunci rumus yang dipakai aplikasi. Jika rumus berubah, ubah di sini dan di
+`backend/src/services/analytics/`.
+
+---
+
+## 1. Data dasar
+
+Setelah pembersihan, setiap baris valid menjadi satu **order**:
+
+| Kolom | Tipe | Keterangan |
+|---|---|---|
+| `order_id` | teks | unik per workspace |
+| `order_date` | tanggal | `YYYY-MM-DD` |
+| `customer_id` | teks | ID pelanggan dari file |
+| `total` | bilangan bulat | rupiah, tanpa desimal |
+
+**Tanggal acuan** = tanggal order terakhir di dataset (bukan tanggal hari ini), supaya hasil
+konsisten walau file diunggah kapan saja.
+
+---
+
+## 2. RFM
+
+Untuk setiap pelanggan:
+
+| Dimensi | Rumus |
+|---|---|
+| **R** (Recency) | `tanggal acuan − tanggal order terakhir` (hari) |
+| **F** (Frequency) | jumlah order unik |
+| **M** (Monetary) | total belanja |
+
+Setiap dimensi diberi skor **1–5** memakai peringkat (kuintil):
+
+```
+skor = 1 + floor(peringkat / (jumlah_pelanggan − 1) × 4.999)
+```
+
+- R dibalik: makin kecil jarak harinya, makin tinggi skornya (`6 − skor`).
+- F dan M: makin besar, makin tinggi.
+
+### Segmen
+
+| Segmen | Aturan | Tindakan |
+|---|---|---|
+| **Champions** | R ≥ 4 dan F ≥ 4 | Apresiasi, minta ulasan, akses awal produk |
+| **Loyal** | R ≥ 3 dan F ≥ 3 | Cross-sell kategori terkait |
+| **Potential** | R ≥ 4 dan F ≤ 2 | Dorong pembelian kedua (ongkir 48 jam) |
+| **At Risk** | R ≤ 2 dan F ≥ 3 | Win-back personal, tenggat 7 hari |
+| **Hibernating** | sisanya | Satu reaktivasi terakhir, lalu berhenti |
+
+---
+
+## 3. Churn (rule-based)
+
+1. Hitung interval pembelian tiap pelanggan dengan ≥2 order:
+
+   ```
+   interval = (order terakhir − order pertama) / (jumlah order − 1)
+   ```
+
+2. Ambil **median** seluruh interval sebagai interval global.
+3. Pelanggan dengan satu order memakai interval global.
+4. Status:
+
+   | Status | Kondisi |
+   |---|---|
+   | `active` | hari sejak order terakhir ≤ 1× interval |
+   | `at-risk` | 1× interval < hari ≤ 2× interval |
+   | `churn` | hari > 2× interval |
+
+> Tidak ada machine learning di versi ini. Jangan menyebutnya "prediksi AI".
+
+---
+
+## 4. Retention
+
+**Repeat purchase rate**
+
+```
+pelanggan dengan ≥2 order / total pelanggan
+```
+
+**Cohort retention**
+
+- Kohort = bulan order pertama pelanggan.
+- Pelanggan dianggap *retained* pada bulan ke-*n* jika punya minimal satu order di bulan itu.
+- Ditampilkan 12 bulan pertama (M0–M11).
+
+---
+
+## 5. CLV
+
+| Jenis | Rumus |
+|---|---|
+| **Historis** | total belanja pelanggan |
+| **Estimasi** | `AOV × frekuensi per tahun × margin × (masa aktif / 12)` |
+
+Dengan:
+
+```
+AOV              = total belanja / jumlah order
+frekuensi/tahun  = (jumlah order / bulan aktif) × 12
+bulan aktif      = max(1, (order terakhir − order pertama) / 30,44)
+margin           = 30%   (asumsi)
+masa aktif       = 12 bulan (asumsi)
+```
+
+CLV estimasi selalu diberi label **estimasi**, bukan nilai pasti.
+
+---
+
+## 6. Rekomendasi
+
+Lima aturan tetap, satu per segmen (tersimpan di tabel `recommendations`):
+
+| Segmen | Aksi | Kanal | Template |
+|---|---|---|---|
+| Champions | Apresiasi + akses awal | WhatsApp | "Hai {nama}, terima kasih sudah jadi pelanggan setia…" |
+| Loyal | Cross-sell | WhatsApp | "Karena Kakak sering beli {kategori}…" |
+| Potential | Insentif order kedua | WhatsApp | "Ongkir pesanan berikutnya kami tanggung 48 jam…" |
+| At Risk | Win-back 7 hari | WhatsApp | "Kami simpan voucher khusus untuk Kakak…" |
+| Hibernating | Reaktivasi terakhir | WhatsApp | "Ini pesan terakhir dari kami untuk sementara…" |
+
+Export CSV berisi: `customer_id`, `nama`, `no_whatsapp`, `segmen`, `status_churn`,
+`hari_sejak_order_terakhir`, `total_belanja`, `pesan`.

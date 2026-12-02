@@ -1,0 +1,53 @@
+import { Navigate, Outlet, Route, Routes } from "react-router-dom";
+import { Layout } from "./components/Layout";
+import { useAuth } from "./lib/auth";
+import { Clv } from "./pages/Clv";
+import { CustomerDetail } from "./pages/CustomerDetail";
+import { Customers } from "./pages/Customers";
+import { Dashboard } from "./pages/Dashboard";
+import { Import } from "./pages/Import";
+import { Login } from "./pages/Login";
+import { Recommendations } from "./pages/Recommendations";
+import { Register } from "./pages/Register";
+import { Segments } from "./pages/Segments";
+
+function Protected() {
+  const { ready, workspace } = useAuth();
+
+  if (!ready) {
+    return (
+      <div className="flex min-h-screen items-center justify-center text-sm text-slate-500">
+        Memuat workspace…
+      </div>
+    );
+  }
+
+  if (!workspace) {
+    return <Navigate to="/login" replace />;
+  }
+
+  return <Outlet />;
+}
+
+export function App() {
+  return (
+    <Routes>
+      <Route path="/login" element={<Login />} />
+      <Route path="/register" element={<Register />} />
+
+      <Route element={<Protected />}>
+        <Route element={<Layout />}>
+          <Route index element={<Dashboard />} />
+          <Route path="import" element={<Import />} />
+          <Route path="customers" element={<Customers />} />
+          <Route path="customers/:id" element={<CustomerDetail />} />
+          <Route path="segments" element={<Segments />} />
+          <Route path="clv" element={<Clv />} />
+          <Route path="recommendations" element={<Recommendations />} />
+        </Route>
+      </Route>
+
+      <Route path="*" element={<Navigate to="/" replace />} />
+    </Routes>
+  );
+}

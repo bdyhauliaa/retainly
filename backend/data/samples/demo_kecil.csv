@@ -1,0 +1,216 @@
+order_id,order_date,customer_id,customer_name,phone,product,qty,total,channel,status
+ORD-000085,2025-11-30,CUST-00037,Bayu Setiawan,083615507143,Micellar Water 200ml,1,49000,Tokopedia,completed
+ORD-000066,2025-12-07,CUST-00030,Citra Halim,081470939445,Facial Wash Gentle 100ml,2,90000,Tokopedia,completed
+ORD-000069,2026-01-02,CUST-00031,Vina Wijaya,085567816720,Night Cream Retinol 30ml,3,447000,WhatsApp,completed
+ORD-000118,2026-01-15,CUST-00048,Mega Hidayat,082939118223,Toner Hydrating 150ml,1,79000,Toko Sendiri,completed
+ORD-000126,2026-01-15,CUST-00051,Tono Lestari,081030884438,Micellar Water 200ml,1,49000,Shopee,completed
+ORD-000144,2026-01-24,CUST-00054,Rizky Lestari,083084839399,Serum Vitamin C 20ml,2,178000,Toko Sendiri,completed
+ORD-000070,2026-01-26,CUST-00031,Vina Wijaya,085567816720,Sunscreen SPF 50 30ml,2,130000,TikTok Shop,completed
+ORD-000007,2026-01-28,CUST-00005,Gita Lestari,089703905715,Clay Mask 60g,2,118000,Shopee,completed
+ORD-000155,2026-02-04,CUST-00058,Lina Saputra,087060638140,Lip Balm Shea 5g,2,58000,Tokopedia,completed
+ORD-000175,2026-02-04,CUST-00067,Citra Maharani,082015242176,Toner Hydrating 150ml,1,79000,Tokopedia,completed
+ORD-000199,2026-02-06,CUST-00075,Kartika Pratama,089805294274,Body Lotion 250ml,3,225000,TikTok Shop,completed
+ORD-000213,2026-02-08,CUST-00079,Dewi Maharani,083446737272,Facial Wash Gentle 100ml,1,45000,WhatsApp,completed
+ORD-000098,2026-02-11,CUST-00042,Hadi Pratama,081338258951,Sunscreen SPF 50 30ml,1,65000,WhatsApp,completed
+ORD-000127,2026-02-13,CUST-00051,Tono Lestari,081030884438,Essence Rice 100ml,2,198000,TikTok Shop,completed
+ORD-000162,2026-02-13,CUST-00061,Made Permata,084700855390,Moisturizer Barrier 50ml,1,119000,Shopee,completed
+ORD-000008,2026-02-14,CUST-00005,Gita Lestari,089703905715,Facial Wash Gentle 100ml,2,90000,Shopee,completed
+ORD-000067,2026-02-15,CUST-00030,Citra Halim,081470939445,Serum Vitamin C 20ml,2,178000,Tokopedia,completed
+ORD-000014,2026-02-17,CUST-00008,Rambat Firmansyah,084460967357,Sheet Mask (isi 5),3,105000,WhatsApp,cancelled
+ORD-000145,2026-02-18,CUST-00054,Rizky Lestari,083084839399,Moisturizer Barrier 50ml,1,119000,TikTok Shop,completed
+ORD-000119,2026-02-22,CUST-00048,Mega Hidayat,082939118223,Micellar Water 200ml,1,49000,Shopee,completed
+ORD-000163,2026-02-28,CUST-00062,Hadi Lestari,082926780541,Essence Rice 100ml,1,99000,Shopee,completed
+ORD-000009,2026-03-04,CUST-00005,Gita Lestari,089703905715,Body Lotion 250ml,2,150000,TikTok Shop,completed
+ORD-000099,2026-03-05,CUST-00042,Hadi Pratama,081338258951,Toner Hydrating 150ml,2,158000,WhatsApp,completed
+ORD-000214,2026-03-09,CUST-00079,Dewi Maharani,083446737272,Sunscreen SPF 50 30ml,1,65000,TikTok Shop,completed
+ORD-000176,2026-03-10,CUST-00067,Citra Maharani,082015242176,Toner Hydrating 150ml,3,237000,Shopee,completed
+ORD-000128,2026-03-12,CUST-00051,Tono Lestari,081030884438,Serum Vitamin C 20ml,1,89000,Toko Sendiri,completed
+ORD-000086,2026-03-14,CUST-00038,Eko Rahmawati,084274958945,Moisturizer Barrier 50ml,1,119000,Tokopedia,completed
+ORD-000120,2026-03-15,CUST-00048,Mega Hidayat,082939118223,Sunscreen SPF 50 30ml,2,130000,WhatsApp,completed
+ORD-000200,2026-03-21,CUST-00075,Kartika Pratama,089805294274,Facial Wash Gentle 100ml,1,45000,WhatsApp,completed
+ORD-000043,2026-03-22,CUST-00021,Fajar Anggraini,086924716023,Clay Mask 60g,2,118000,Shopee,completed
+ORD-000146,2026-03-25,CUST-00054,Rizky Lestari,083084839399,Moisturizer Barrier 50ml,3,357000,Shopee,completed
+ORD-000156,2026-03-30,CUST-00058,Lina Saputra,087060638140,Essence Rice 100ml,1,99000,Tokopedia,completed
+ORD-000164,2026-03-31,CUST-00062,Hadi Lestari,082926780541,Body Lotion 250ml,2,150000,Shopee,cancelled
+ORD-000193,2026-03-31,CUST-00072,Joko Saputra,083090237817,Sunscreen SPF 50 30ml,3,195000,TikTok Shop,completed
+ORD-000010,2026-04-01,CUST-00005,Gita Lestari,089703905715,Sunscreen SPF 50 30ml,1,65000,WhatsApp,completed
+ORD-000015,2026-04-01,CUST-00008,Rambat Firmansyah,084460967357,Essence Rice 100ml,3,297000,Shopee,returned
+ORD-000129,2026-04-01,CUST-00051,Tono Lestari,081030884438,Clay Mask 60g,2,118000,TikTok Shop,completed
+ORD-000100,2026-04-02,CUST-00042,Hadi Pratama,081338258951,Essence Rice 100ml,2,198000,Tokopedia,completed
+ORD-000052,2026-04-03,CUST-00024,Made Nugroho,081284277889,Night Cream Retinol 30ml,2,298000,TikTok Shop,completed
+ORD-000068,2026-04-03,CUST-00030,Citra Halim,081470939445,Lip Balm Shea 5g,1,29000,Shopee,completed
+ORD-000050,2026-04-10,CUST-00023,Intan Pratama,088752612686,Facial Wash Gentle 100ml,3,135000,TikTok Shop,completed
+ORD-000177,2026-04-11,CUST-00067,Citra Maharani,082015242176,Sunscreen SPF 50 30ml,2,130000,Toko Sendiri,completed
+ORD-000157,2026-04-13,CUST-00058,Lina Saputra,087060638140,Lip Balm Shea 5g,1,29000,Tokopedia,completed
+ORD-000087,2026-04-17,CUST-00038,Eko Rahmawati,084274958945,Serum Vitamin C 20ml,3,267000,Toko Sendiri,completed
+ORD-000011,2026-04-18,CUST-00005,Gita Lestari,089703905715,Micellar Water 200ml,1,49000,TikTok Shop,completed
+ORD-000044,2026-04-18,CUST-00021,Fajar Anggraini,086924716023,Essence Rice 100ml,1,99000,Shopee,completed
+ORD-000078,2026-04-18,CUST-00036,Oki Pratama,084919706735,Facial Wash Gentle 100ml,1,45000,Tokopedia,completed
+ORD-000121,2026-04-18,CUST-00048,Mega Hidayat,082939118223,Moisturizer Barrier 50ml,2,238000,Shopee,completed
+ORD-000053,2026-04-27,CUST-00024,Made Nugroho,081284277889,Essence Rice 100ml,1,99000,TikTok Shop,completed
+ORD-000165,2026-04-28,CUST-00062,Hadi Lestari,082926780541,Serum Vitamin C 20ml,1,89000,Tokopedia,completed
+ORD-000130,2026-04-29,CUST-00051,Tono Lestari,081030884438,Body Lotion 250ml,1,75000,Tokopedia,completed
+ORD-000147,2026-04-30,CUST-00054,Rizky Lestari,083084839399,Facial Wash Gentle 100ml,2,90000,Shopee,completed
+ORD-000178,2026-05-01,CUST-00067,Citra Maharani,082015242176,Micellar Water 200ml,1,49000,Toko Sendiri,completed
+ORD-000101,2026-05-03,CUST-00042,Hadi Pratama,081338258951,Sheet Mask (isi 5),1,35000,Shopee,completed
+ORD-000051,2026-05-04,CUST-00023,Intan Pratama,088752612686,Moisturizer Barrier 50ml,2,238000,Tokopedia,completed
+ORD-000201,2026-05-07,CUST-00075,Kartika Pratama,089805294274,Serum Vitamin C 20ml,1,89000,Toko Sendiri,completed
+ORD-000202,2026-05-07,CUST-00076,Putri Hidayat,083281169403,Sheet Mask (isi 5),1,35000,TikTok Shop,completed
+ORD-000158,2026-05-09,CUST-00058,Lina Saputra,087060638140,Sheet Mask (isi 5),3,105000,Tokopedia,completed
+ORD-000003,2026-05-10,CUST-00003,Zaki Sari,089963334018,Lip Balm Shea 5g,3,87000,Tokopedia,completed
+ORD-000045,2026-05-12,CUST-00021,Fajar Anggraini,086924716023,Moisturizer Barrier 50ml,1,119000,Tokopedia,completed
+ORD-000079,2026-05-13,CUST-00036,Oki Pratama,084919706735,Moisturizer Barrier 50ml,1,119000,Tokopedia,completed
+ORD-000166,2026-05-18,CUST-00062,Hadi Lestari,082926780541,Body Lotion 250ml,1,75000,Toko Sendiri,completed
+ORD-000131,2026-05-19,CUST-00051,Tono Lestari,081030884438,Facial Wash Gentle 100ml,1,45000,TikTok Shop,completed
+ORD-000194,2026-05-20,CUST-00072,Joko Saputra,083090237817,Serum Vitamin C 20ml,2,178000,Shopee,completed
+ORD-000179,2026-05-24,CUST-00067,Citra Maharani,082015242176,Night Cream Retinol 30ml,1,149000,Shopee,completed
+ORD-000019,2026-05-28,CUST-00012,Bayu Rahmawati,087887950851,Night Cream Retinol 30ml,1,149000,Toko Sendiri,completed
+ORD-000048,2026-05-28,CUST-00022,Dimas Setiawan,081240251661,Toner Hydrating 150ml,1,79000,TikTok Shop,completed
+ORD-000203,2026-05-29,CUST-00076,Putri Hidayat,083281169403,Facial Wash Gentle 100ml,2,90000,Shopee,completed
+ORD-000023,2026-06-04,CUST-00013,Rambat Pratama,088429141456,Sheet Mask (isi 5),1,35000,Shopee,completed
+ORD-000102,2026-06-04,CUST-00042,Hadi Pratama,081338258951,Serum Vitamin C 20ml,1,89000,Tokopedia,completed
+ORD-000132,2026-06-07,CUST-00051,Tono Lestari,081030884438,Night Cream Retinol 30ml,2,298000,Tokopedia,completed
+ORD-000080,2026-06-11,CUST-00036,Oki Pratama,084919706735,Body Lotion 250ml,3,225000,Tokopedia,completed
+ORD-000148,2026-06-11,CUST-00054,Rizky Lestari,083084839399,Sheet Mask (isi 5),2,70000,Shopee,completed
+ORD-000032,2026-06-14,CUST-00017,Budi Setiawan,085728765136,Body Lotion 250ml,2,150000,TikTok Shop,completed
+ORD-000180,2026-06-15,CUST-00067,Citra Maharani,082015242176,Facial Wash Gentle 100ml,2,90000,TikTok Shop,completed
+ORD-000020,2026-06-16,CUST-00012,Bayu Rahmawati,087887950851,Clay Mask 60g,2,118000,Shopee,completed
+ORD-000159,2026-06-16,CUST-00058,Lina Saputra,087060638140,Sunscreen SPF 50 30ml,1,65000,Tokopedia,completed
+ORD-000004,2026-06-17,CUST-00003,Zaki Sari,089963334018,Facial Wash Gentle 100ml,1,45000,TikTok Shop,completed
+ORD-000197,2026-06-17,CUST-00074,Zaki Hidayat,089851745355,Sheet Mask (isi 5),1,35000,Shopee,cancelled
+ORD-000049,2026-06-18,CUST-00022,Dimas Setiawan,081240251661,Toner Hydrating 150ml,1,79000,Shopee,completed
+ORD-000046,2026-06-19,CUST-00021,Fajar Anggraini,086924716023,Lip Balm Shea 5g,2,58000,Shopee,completed
+ORD-000204,2026-06-22,CUST-00076,Putri Hidayat,083281169403,Lip Balm Shea 5g,2,58000,Tokopedia,completed
+ORD-000033,2026-06-25,CUST-00017,Budi Setiawan,085728765136,Body Lotion 250ml,2,150000,Toko Sendiri,completed
+ORD-000133,2026-06-27,CUST-00051,Tono Lestari,081030884438,Night Cream Retinol 30ml,2,298000,Tokopedia,completed
+ORD-000103,2026-07-02,CUST-00042,Hadi Pratama,081338258951,Toner Hydrating 150ml,2,158000,TikTok Shop,completed
+ORD-000149,2026-07-02,CUST-00055,Sari Wijaya,087769777475,Night Cream Retinol 30ml,1,149000,Shopee,completed
+ORD-000041,2026-07-03,CUST-00020,Umi Setiawan,084131575764,Night Cream Retinol 30ml,1,149000,WhatsApp,completed
+ORD-000076,2026-07-05,CUST-00035,Dewi Nugroho,082867302554,Facial Wash Gentle 100ml,2,90000,TikTok Shop,completed
+ORD-000107,2026-07-05,CUST-00044,Aulia Hidayat,084289233844,Moisturizer Barrier 50ml,2,238000,TikTok Shop,completed
+ORD-000021,2026-07-08,CUST-00012,Bayu Rahmawati,087887950851,Night Cream Retinol 30ml,1,149000,TikTok Shop,completed
+ORD-000181,2026-07-09,CUST-00067,Citra Maharani,082015242176,Facial Wash Gentle 100ml,2,90000,Tokopedia,completed
+ORD-000055,2026-07-10,CUST-00026,Vina Anggraini,082970753705,Toner Hydrating 150ml,2,158000,Shopee,completed
+ORD-000034,2026-07-14,CUST-00017,Budi Setiawan,085728765136,Clay Mask 60g,2,118000,Tokopedia,completed
+ORD-000195,2026-07-14,CUST-00072,Joko Saputra,083090237817,Facial Wash Gentle 100ml,1,45000,TikTok Shop,completed
+ORD-000205,2026-07-14,CUST-00076,Putri Hidayat,083281169403,Sheet Mask (isi 5),1,35000,Tokopedia,completed
+ORD-000081,2026-07-15,CUST-00036,Oki Pratama,084919706735,Lip Balm Shea 5g,1,29000,Toko Sendiri,completed
+ORD-000182,2026-07-15,CUST-00068,Nadia Anggraini,083067418686,Body Lotion 250ml,1,75000,Toko Sendiri,completed
+ORD-000024,2026-07-16,CUST-00013,Rambat Pratama,088429141456,Essence Rice 100ml,3,297000,TikTok Shop,completed
+ORD-000077,2026-07-16,CUST-00035,Dewi Nugroho,082867302554,Night Cream Retinol 30ml,3,447000,Shopee,completed
+ORD-000104,2026-07-17,CUST-00042,Hadi Pratama,081338258951,Facial Wash Gentle 100ml,1,45000,TikTok Shop,completed
+ORD-000168,2026-07-18,CUST-00064,Hadi Firmansyah,084965395580,Toner Hydrating 150ml,1,79000,Tokopedia,completed
+ORD-000187,2026-07-18,CUST-00069,Bayu Saputra,084875962612,Toner Hydrating 150ml,1,79000,Tokopedia,completed
+ORD-000005,2026-07-21,CUST-00003,Zaki Sari,089963334018,Night Cream Retinol 30ml,3,447000,TikTok Shop,returned
+ORD-000134,2026-07-23,CUST-00051,Tono Lestari,081030884438,Clay Mask 60g,1,59000,Shopee,completed
+ORD-000047,2026-07-26,CUST-00021,Fajar Anggraini,086924716023,Clay Mask 60g,1,59000,Tokopedia,completed
+ORD-000022,2026-07-30,CUST-00012,Bayu Rahmawati,087887950851,Serum Vitamin C 20ml,2,178000,TikTok Shop,returned
+ORD-000062,2026-07-30,CUST-00029,Hadi Wijaya,087483366056,Lip Balm Shea 5g,1,29000,WhatsApp,completed
+ORD-000061,2026-07-31,CUST-00028,Mega Kusuma,087010379415,Moisturizer Barrier 50ml,1,119000,Shopee,completed
+ORD-000150,2026-08-02,CUST-00055,Sari Wijaya,087769777475,Night Cream Retinol 30ml,1,149000,Shopee,completed
+ORD-000056,2026-08-04,CUST-00026,Vina Anggraini,082970753705,Body Lotion 250ml,1,75000,TikTok Shop,completed
+ORD-000153,2026-08-06,CUST-00057,Dewi Sari,088125276666,Toner Hydrating 150ml,1,79000,TikTok Shop,completed
+ORD-000160,2026-08-06,CUST-00059,Bayu Permata,089822598054,Moisturizer Barrier 50ml,2,238000,Tokopedia,completed
+ORD-000108,2026-08-07,CUST-00044,Aulia Hidayat,084289233844,Lip Balm Shea 5g,1,29000,TikTok Shop,completed
+ORD-000167,2026-08-07,CUST-00063,Nadia Wijaya,086491309593,Sunscreen SPF 50 30ml,2,130000,Tokopedia,completed
+ORD-000122,2026-08-09,CUST-00049,Hadi Lestari,085569956444,Micellar Water 200ml,1,49000,Tokopedia,completed
+ORD-000135,2026-08-10,CUST-00051,Tono Lestari,081030884438,Essence Rice 100ml,2,198000,TikTok Shop,completed
+ORD-000105,2026-08-11,CUST-00043,Zaki Anggraini,084504793184,Moisturizer Barrier 50ml,2,238000,Tokopedia,cancelled
+ORD-000169,2026-08-11,CUST-00064,Hadi Firmansyah,084965395580,Serum Vitamin C 20ml,1,89000,Toko Sendiri,returned
+ORD-000035,2026-08-12,CUST-00017,Budi Setiawan,085728765136,Facial Wash Gentle 100ml,2,90000,Tokopedia,completed
+ORD-000115,2026-08-12,CUST-00045,Eko Setiawan,083361388464,Body Lotion 250ml,3,225000,TikTok Shop,completed
+ORD-000006,2026-08-13,CUST-00004,Nadia Pratama,081127978094,Micellar Water 200ml,1,49000,Shopee,completed
+ORD-000017,2026-08-13,CUST-00010,Eko Lestari,082445662585,Body Lotion 250ml,1,75000,Toko Sendiri,cancelled
+ORD-000198,2026-08-14,CUST-00074,Zaki Hidayat,089851745355,Toner Hydrating 150ml,2,158000,Shopee,completed
+ORD-000092,2026-08-16,CUST-00040,Umi Rahmawati,083098545541,Lip Balm Shea 5g,3,87000,Shopee,completed
+ORD-000183,2026-08-16,CUST-00068,Nadia Anggraini,083067418686,Micellar Water 200ml,2,98000,Toko Sendiri,completed
+ORD-000028,2026-08-18,CUST-00014,Sari Sari,082625792787,Essence Rice 100ml,1,99000,TikTok Shop,completed
+ORD-000211,2026-08-18,CUST-00077,Budi Hidayat,081798112150,Essence Rice 100ml,1,99000,WhatsApp,completed
+ORD-000025,2026-08-20,CUST-00013,Rambat Pratama,088429141456,Facial Wash Gentle 100ml,2,90000,Tokopedia,completed
+ORD-000206,2026-08-20,CUST-00076,Putri Hidayat,083281169403,Body Lotion 250ml,1,75000,TikTok Shop,completed
+ORD-000057,2026-08-21,CUST-00026,Vina Anggraini,082970753705,Essence Rice 100ml,1,99000,Tokopedia,completed
+ORD-000152,2026-08-21,CUST-00056,Hadi Halim,082748309234,Micellar Water 200ml,1,49000,Shopee,completed
+ORD-000082,2026-08-22,CUST-00036,Oki Pratama,084919706735,Lip Balm Shea 5g,1,29000,Shopee,completed
+ORD-000063,2026-08-24,CUST-00029,Hadi Wijaya,087483366056,Sheet Mask (isi 5),1,35000,TikTok Shop,completed
+ORD-000071,2026-08-24,CUST-00032,Made Kusuma,089573276057,Night Cream Retinol 30ml,1,149000,Shopee,completed
+ORD-000171,2026-08-25,CUST-00066,Budi Setiawan,084590711152,Sunscreen SPF 50 30ml,1,65000,TikTok Shop,completed
+ORD-000002,2026-08-26,CUST-00002,Indah Lestari,081958682846,Lip Balm Shea 5g,1,29000,Shopee,completed
+ORD-000170,2026-08-26,CUST-00065,Oki Halim,083363629219,Sunscreen SPF 50 30ml,2,130000,Shopee,completed
+ORD-000188,2026-08-26,CUST-00069,Bayu Saputra,084875962612,Serum Vitamin C 20ml,1,89000,Toko Sendiri,completed
+ORD-000191,2026-08-27,CUST-00070,Fajar Saputra,086971815972,Body Lotion 250ml,1,75000,WhatsApp,completed
+ORD-000016,2026-08-28,CUST-00009,Yuni Saputra,086756332150,Sunscreen SPF 50 30ml,1,65000,Toko Sendiri,completed
+ORD-000109,2026-08-30,CUST-00044,Aulia Hidayat,084289233844,Essence Rice 100ml,2,198000,TikTok Shop,completed
+ORD-000042,2026-08-31,CUST-00020,Umi Setiawan,084131575764,Moisturizer Barrier 50ml,2,238000,TikTok Shop,completed
+ORD-000117,2026-08-31,CUST-00047,Wahyu Setiawan,086898796145,Sheet Mask (isi 5),2,70000,WhatsApp,completed
+ORD-000136,2026-08-31,CUST-00051,Tono Lestari,081030884438,Toner Hydrating 150ml,1,79000,Tokopedia,completed
+ORD-000001,2026-09-02,CUST-00001,Vina Sari,089697354961,Night Cream Retinol 30ml,2,298000,WhatsApp,completed
+ORD-000018,2026-09-02,CUST-00011,Citra Saputra,085710360983,Toner Hydrating 150ml,1,79000,Toko Sendiri,completed
+ORD-000036,2026-09-08,CUST-00017,Budi Setiawan,085728765136,Toner Hydrating 150ml,3,237000,TikTok Shop,completed
+ORD-000088,2026-09-08,CUST-00039,Sari Halim,084944899549,Micellar Water 200ml,2,98000,Toko Sendiri,completed
+ORD-000093,2026-09-08,CUST-00040,Umi Rahmawati,083098545541,Clay Mask 60g,1,59000,Tokopedia,completed
+ORD-000215,2026-09-08,CUST-00080,Tono Kusuma,089760623742,Moisturizer Barrier 50ml,2,238000,Shopee,completed
+ORD-000141,2026-09-10,CUST-00052,Yuni Setiawan,081252860896,Sunscreen SPF 50 30ml,1,65000,WhatsApp,completed
+ORD-000097,2026-09-11,CUST-00041,Dewi Maharani,088760038701,Lip Balm Shea 5g,3,87000,Shopee,completed
+ORD-000151,2026-09-11,CUST-00055,Sari Wijaya,087769777475,Essence Rice 100ml,1,99000,Tokopedia,completed
+ORD-000026,2026-09-14,CUST-00013,Rambat Pratama,088429141456,Serum Vitamin C 20ml,1,89000,Tokopedia,completed
+ORD-000154,2026-09-15,CUST-00057,Dewi Sari,088125276666,Moisturizer Barrier 50ml,1,119000,Shopee,completed
+ORD-000039,2026-09-17,CUST-00018,Indah Anggraini,082566942273,Sunscreen SPF 50 30ml,1,65000,Tokopedia,completed
+ORD-000058,2026-09-19,CUST-00026,Vina Anggraini,082970753705,Lip Balm Shea 5g,1,29000,Tokopedia,completed
+ORD-000161,2026-09-21,CUST-00060,Vina Setiawan,081422701550,Essence Rice 100ml,1,99000,Shopee,completed
+ORD-000207,2026-09-21,CUST-00076,Putri Hidayat,083281169403,Clay Mask 60g,1,59000,WhatsApp,cancelled
+ORD-000172,2026-09-22,CUST-00066,Budi Setiawan,084590711152,Moisturizer Barrier 50ml,1,119000,WhatsApp,completed
+ORD-000072,2026-09-23,CUST-00032,Made Kusuma,089573276057,Toner Hydrating 150ml,2,158000,TikTok Shop,completed
+ORD-000110,2026-09-25,CUST-00044,Aulia Hidayat,084289233844,Facial Wash Gentle 100ml,2,90000,TikTok Shop,completed
+ORD-000031,2026-09-26,CUST-00016,Tono Lestari,084026113008,Night Cream Retinol 30ml,3,447000,Tokopedia,completed
+ORD-000123,2026-09-26,CUST-00050,Ayu Kusuma,083379074819,Body Lotion 250ml,1,75000,Toko Sendiri,completed
+ORD-000083,2026-09-28,CUST-00036,Oki Pratama,084919706735,Clay Mask 60g,2,118000,Shopee,completed
+ORD-000074,2026-09-29,CUST-00033,Rizky Nugroho,089639245200,Sheet Mask (isi 5),2,70000,Shopee,completed
+ORD-000089,2026-09-30,CUST-00039,Sari Halim,084944899549,Body Lotion 250ml,1,75000,Shopee,completed
+ORD-000137,2026-09-30,CUST-00051,Tono Lestari,081030884438,Body Lotion 250ml,1,75000,Shopee,completed
+ORD-000189,2026-09-30,CUST-00069,Bayu Saputra,084875962612,Essence Rice 100ml,1,99000,Shopee,completed
+ORD-000094,2026-10-01,CUST-00040,Umi Rahmawati,083098545541,Lip Balm Shea 5g,2,58000,WhatsApp,completed
+ORD-000184,2026-10-01,CUST-00068,Nadia Anggraini,083067418686,Night Cream Retinol 30ml,1,149000,Shopee,completed
+ORD-000111,2026-10-02,CUST-00044,Aulia Hidayat,084289233844,Moisturizer Barrier 50ml,2,238000,TikTok Shop,completed
+ORD-000054,2026-10-03,CUST-00025,Dimas Kusuma,082351531223,Body Lotion 250ml,1,75000,TikTok Shop,completed
+ORD-000196,2026-10-03,CUST-00073,Gita Nugroho,089841118422,Facial Wash Gentle 100ml,2,90000,TikTok Shop,completed
+ORD-000064,2026-10-04,CUST-00029,Hadi Wijaya,087483366056,Moisturizer Barrier 50ml,2,238000,TikTok Shop,completed
+ORD-000037,2026-10-05,CUST-00017,Budi Setiawan,085728765136,Micellar Water 200ml,1,49000,Shopee,completed
+ORD-000142,2026-10-06,CUST-00052,Yuni Setiawan,081252860896,Clay Mask 60g,3,177000,Shopee,completed
+ORD-000106,2026-10-07,CUST-00043,Zaki Anggraini,084504793184,Moisturizer Barrier 50ml,2,238000,Shopee,completed
+ORD-000027,2026-10-09,CUST-00013,Rambat Pratama,088429141456,Night Cream Retinol 30ml,2,298000,Tokopedia,completed
+ORD-000013,2026-10-11,CUST-00007,Hadi Anggraini,087825844140,Toner Hydrating 150ml,2,158000,Shopee,completed
+ORD-000029,2026-10-12,CUST-00014,Sari Sari,082625792787,Night Cream Retinol 30ml,1,149000,WhatsApp,returned
+ORD-000208,2026-10-14,CUST-00076,Putri Hidayat,083281169403,Sunscreen SPF 50 30ml,2,130000,Tokopedia,completed
+ORD-000030,2026-10-17,CUST-00015,Sari Nugroho,088995970241,Toner Hydrating 150ml,2,158000,Shopee,completed
+ORD-000143,2026-10-17,CUST-00053,Citra Maharani,082419179580,Lip Balm Shea 5g,1,29000,Shopee,completed
+ORD-000059,2026-10-19,CUST-00026,Vina Anggraini,082970753705,Moisturizer Barrier 50ml,1,119000,TikTok Shop,completed
+ORD-000138,2026-10-19,CUST-00051,Tono Lestari,081030884438,Clay Mask 60g,1,59000,Tokopedia,completed
+ORD-000173,2026-10-19,CUST-00066,Budi Setiawan,084590711152,Night Cream Retinol 30ml,3,447000,Shopee,completed
+ORD-000075,2026-10-20,CUST-00034,Zaki Sari,088047877267,Sheet Mask (isi 5),3,105000,TikTok Shop,completed
+ORD-000073,2026-10-22,CUST-00032,Made Kusuma,089573276057,Facial Wash Gentle 100ml,1,45000,Shopee,completed
+ORD-000112,2026-10-22,CUST-00044,Aulia Hidayat,084289233844,Sheet Mask (isi 5),1,35000,Tokopedia,completed
+ORD-000209,2026-10-22,CUST-00076,Putri Hidayat,083281169403,Sheet Mask (isi 5),2,70000,Shopee,completed
+ORD-000084,2026-10-23,CUST-00036,Oki Pratama,084919706735,Sunscreen SPF 50 30ml,1,65000,Shopee,completed
+ORD-000124,2026-10-23,CUST-00050,Ayu Kusuma,083379074819,Sunscreen SPF 50 30ml,3,195000,TikTok Shop,completed
+ORD-000090,2026-10-25,CUST-00039,Sari Halim,084944899549,Toner Hydrating 150ml,3,237000,TikTok Shop,completed
+ORD-000095,2026-10-25,CUST-00040,Umi Rahmawati,083098545541,Clay Mask 60g,1,59000,Toko Sendiri,completed
+ORD-000040,2026-10-29,CUST-00019,Lina Rahmawati,083783290795,Sunscreen SPF 50 30ml,1,65000,TikTok Shop,completed
+ORD-000192,2026-10-29,CUST-00071,Dimas Halim,088667072205,Facial Wash Gentle 100ml,2,90000,TikTok Shop,completed
+ORD-000038,2026-10-31,CUST-00017,Budi Setiawan,085728765136,Sunscreen SPF 50 30ml,2,130000,Shopee,completed
+ORD-000113,2026-11-01,CUST-00044,Aulia Hidayat,084289233844,Clay Mask 60g,1,59000,Toko Sendiri,completed
+ORD-000065,2026-11-05,CUST-00029,Hadi Wijaya,087483366056,Moisturizer Barrier 50ml,3,357000,Shopee,completed
+ORD-000125,2026-11-05,CUST-00050,Ayu Kusuma,083379074819,Essence Rice 100ml,1,99000,Shopee,completed
+ORD-000212,2026-11-06,CUST-00078,Umi Sari,086305160342,Essence Rice 100ml,1,99000,Tokopedia,completed
+ORD-000190,2026-11-07,CUST-00069,Bayu Saputra,084875962612,Moisturizer Barrier 50ml,3,357000,TikTok Shop,completed
+ORD-000012,2026-11-09,CUST-00006,Gita Permata,087635473142,Serum Vitamin C 20ml,1,89000,WhatsApp,cancelled
+ORD-000139,2026-11-09,CUST-00051,Tono Lestari,081030884438,Facial Wash Gentle 100ml,2,90000,Shopee,completed
+ORD-000210,2026-11-09,CUST-00076,Putri Hidayat,083281169403,Night Cream Retinol 30ml,2,298000,Shopee,completed
+ORD-000116,2026-11-11,CUST-00046,Indah Hidayat,086633778586,Body Lotion 250ml,3,225000,TikTok Shop,completed
+ORD-000185,2026-11-11,CUST-00068,Nadia Anggraini,083067418686,Body Lotion 250ml,3,225000,WhatsApp,completed
+ORD-000114,2026-11-15,CUST-00044,Aulia Hidayat,084289233844,Lip Balm Shea 5g,2,58000,Toko Sendiri,completed
+ORD-000096,2026-11-17,CUST-00040,Umi Rahmawati,083098545541,Essence Rice 100ml,3,297000,WhatsApp,completed
+ORD-000174,2026-11-17,CUST-00066,Budi Setiawan,084590711152,Essence Rice 100ml,1,99000,Tokopedia,completed
+ORD-000091,2026-11-18,CUST-00039,Sari Halim,084944899549,Facial Wash Gentle 100ml,3,135000,Toko Sendiri,completed
+ORD-000060,2026-11-24,CUST-00027,Indah Wijaya,087805745017,Micellar Water 200ml,3,147000,Shopee,completed
+ORD-000140,2026-11-29,CUST-00051,Tono Lestari,081030884438,Sunscreen SPF 50 30ml,1,65000,TikTok Shop,completed
+ORD-000186,2026-11-30,CUST-00068,Nadia Anggraini,083067418686,Sheet Mask (isi 5),3,105000,Shopee,completed

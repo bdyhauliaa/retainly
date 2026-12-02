@@ -1,0 +1,113 @@
+import { Router } from "express";
+import { eq } from "drizzle-orm";
+import { pool } from "../db/client";
+import { db } from "../db/client";
+import { recommendations } from "../db/schema";
+import { asyncHandler, requireAuth } from "../middleware";
+import { renderTemplate } from "../services/recommendation";
+import { toCsv } from "../utils/format";
+import { badRequest } from "../utils/http";
+
+export const recommendationRouter = Router();
+
+recommendationRouter.use(requireAuth);
+
+recommendationRouter.get(
+  "/",
+  asyncHandler(async (req, res) => {
+    const rows = await db
+      .select()
+      .from(recommendations)
+      .where(eq(recommendations.workspaceId, req.auth!.workspaceId));
+
+    const counts = await pool.query(
+      `select segment, count(*)::int as customers
+       from customers
+       where workspace_id = $1
+       group by segment`,
+      [req.auth!.workspaceId]
+    );
+
+    const countBySegment = new Map(
+      counts.rows.map((row) => [row.segment, Number(row.customers)])
+    );
+
+    res.json({
+      items: rows
+        .sort((a, b) => a.priority - b.priority)
+        .map((row) => ({
+          id: row.id,
+          segment: row.segment,
+          title: row.title,
+          action: row.action,
+          channel: row.channel,
+          template: row.template,
+          priority: row.priority,
+          customers: countBySegment.get(row.segment) ?? 0,
+        })),
+    });
+  })
+);
+
+recommendationRouter.get(
+  "/export",
+  asyncHandler(async (req, res) => {
+    const workspaceId = req.auth!.workspaceId;
+    const segment = String(req.query.segment ?? "").trim();
+
+    if (!segment) {
+      throw badRequest("Pilih segmen yang akan diekspor.");
+    }
+
+    const result = await pool.query(
+      `select
+         c.external_id, c.name, c.phone, c.segment, c.churn_status,
+         c.days_since_last, c.total_spend::float8 as total_spend,
+         r.template
+       from customers c
+       left join recommendations r
+         on r.workspace_id = c.workspace_id and r.segment = c.segment
+       where c.workspace_id = $1 and c.segment = $2
+       order by c.total_spend desc
+       limit 5000`,
+      [workspaceId, segment]
+    );
+
+    const rows = result.rows.map((row) => [
+      row.external_id,
+      row.name ?? "",
+      row.phone ?? "",
+      row.segment,
+      row.churn_status,
+      Number(row.days_since_last),
+      Number(row.total_spend),
+      renderTemplate(row.template ?? "Hai {nama}, ada penawaran khusus untuk Kakak.", {
+        name: row.name,
+        segment: row.segment,
+      }),
+    ]);
+
+    const csv = toCsv(
+      [
+        "customer_id",
+        "nama",
+        "no_whatsapp",
+        "segmen",
+        "status_churn",
+        "hari_sejak_order_terakhir",
+        "total_belanja",
+        "pesan",
+      ],
+      rows
+    );
+
+    const safeSegment = segment.toLowerCase().replace(/[^a-z0-9]+/g, "-");
+
+    res.setHeader("Content-Type", "text/csv; charset=utf-8");
+    res.setHeader(
+      "Content-Disposition",
+      `attachment; filename="retainly-${safeSegment}.csv"`
+    );
+    res.send("\uFEFF" + csv);
+  })
+);

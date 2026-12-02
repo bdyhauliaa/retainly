@@ -1,0 +1,2 @@
+# Folder ini menyimpan file CSV yang diunggah pengguna saat aplikasi berjalan.
+# Isinya tidak ikut di-commit (lihat .gitignore).

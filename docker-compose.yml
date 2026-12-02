@@ -1,0 +1,21 @@
+services:
+  db:
+    image: postgres:16-alpine
+    container_name: retainly-db
+    restart: unless-stopped
+    environment:
+      POSTGRES_USER: retainly
+      POSTGRES_PASSWORD: retainly
+      POSTGRES_DB: retainly
+    ports:
+      - "5433:5432"
+    volumes:
+      - retainly_pgdata:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U retainly -d retainly"]
+      interval: 5s
+      timeout: 3s
+      retries: 10
+
+volumes:
+  retainly_pgdata:
