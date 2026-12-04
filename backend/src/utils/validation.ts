@@ -4,6 +4,7 @@ export const SEGMENT_VALUES = [
   "Champions",
   "Loyal",
   "Potential",
+  "New",
   "At Risk",
   "Hibernating",
 ] as const;

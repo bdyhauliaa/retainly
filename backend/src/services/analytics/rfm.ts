@@ -36,7 +36,8 @@ export function buildRankScores(values: number[]): Map<number, number> {
   return scores;
 }
 
-export function segmentOf(r: number, f: number): string {
+export function segmentOf(r: number, f: number, isNew = false): string {
+  if (isNew) return "New";
   if (r >= 4 && f >= 4) return "Champions";
   if (r >= 3 && f >= 3) return "Loyal";
   if (r <= 2 && f >= 3) return "At Risk";
@@ -56,6 +57,9 @@ export function assignRfm(
     const r = 5;
     const f = Math.min(5, Math.max(1, customer.ordersCount));
     const m = 3;
+    const isNew =
+      customer.ordersCount === 1 &&
+      daysBetween(customer.firstOrderAt, referenceDate) <= 30;
 
     return [
       {
@@ -64,7 +68,7 @@ export function assignRfm(
         rfmF: f,
         rfmM: m,
         rfmScore: `${r}${f}${m}`,
-        segment: segmentOf(r, f),
+        segment: segmentOf(r, f, isNew),
       },
     ];
   }
@@ -81,6 +85,9 @@ export function assignRfm(
     const r = 6 - (recencyScores.get(recency[index]) ?? 3);
     const f = frequencyScores.get(frequency[index]) ?? 3;
     const m = monetaryScores.get(monetary[index]) ?? 3;
+    const isNew =
+      customer.ordersCount === 1 &&
+      daysBetween(customer.firstOrderAt, referenceDate) <= 30;
 
     return {
       ...customer,
@@ -88,7 +95,7 @@ export function assignRfm(
       rfmF: f,
       rfmM: m,
       rfmScore: `${r}${f}${m}`,
-      segment: segmentOf(r, f),
+      segment: segmentOf(r, f, isNew),
     };
   });
 }

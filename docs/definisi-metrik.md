@@ -68,6 +68,7 @@ Contoh:
 | **Champions** | R ≥ 4 dan F ≥ 4 | Apresiasi, minta ulasan, akses awal produk |
 | **Loyal** | R ≥ 3 dan F ≥ 3 | Cross-sell kategori terkait |
 | **Potential** | R ≥ 4 dan F ≤ 2 | Dorong pembelian kedua (ongkir 48 jam) |
+| **New** | 1 order dan order pertama ≤ 30 hari | Onboarding + voucher order kedua |
 | **At Risk** | R ≤ 2 dan F ≥ 3 | Win-back personal, tenggat 7 hari |
 | **Hibernating** | sisanya | Satu reaktivasi terakhir, lalu berhenti |
 
@@ -170,13 +171,14 @@ masa aktif adalah asumsi bisnis, bukan hasil prediksi model.
 
 ## 6. Rekomendasi
 
-Lima aturan tetap, satu per segmen (tersimpan di tabel `recommendations`):
+Enam aturan tetap, satu per segmen (tersimpan di tabel `recommendations`):
 
 | Segmen | Aksi | Kanal | Template |
 |---|---|---|---|
 | Champions | Apresiasi + akses awal | WhatsApp | "Hai {nama}, terima kasih sudah jadi pelanggan setia…" |
 | Loyal | Cross-sell | WhatsApp | "Karena Kakak sering beli {kategori}…" |
 | Potential | Insentif order kedua | WhatsApp | "Ongkir pesanan berikutnya kami tanggung 48 jam…" |
+| New | Onboarding + voucher | WhatsApp | "Selamat datang! Ini panduan singkat produk…" |
 | At Risk | Win-back 7 hari | WhatsApp | "Kami simpan voucher khusus untuk Kakak…" |
 | Hibernating | Reaktivasi terakhir | WhatsApp | "Ini pesan terakhir dari kami untuk sementara…" |
 

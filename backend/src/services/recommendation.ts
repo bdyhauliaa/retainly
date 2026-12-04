@@ -42,6 +42,16 @@ export const RECOMMENDATION_RULES: RecommendationRule[] = [
     priority: 2,
   },
   {
+    segment: "New",
+    title: "Sambut pelanggan baru",
+    action:
+      "Kirim panduan produk dan insentif order kedua dalam 30 hari pertama.",
+    channel: "WhatsApp",
+    template:
+      "Hai {nama}, selamat datang! Terima kasih sudah memilih kami. Ini panduan singkat produk yang Kakak beli, plus voucher untuk pesanan kedua.",
+    priority: 1,
+  },
+  {
     segment: "At Risk",
     title: "Menangkan kembali pelanggan",
     action:
