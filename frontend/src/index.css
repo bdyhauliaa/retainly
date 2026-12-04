@@ -13,39 +13,124 @@ body,
 }
 
 body {
-  @apply bg-slate-50 text-slate-800 antialiased;
+  @apply bg-forest font-sans text-ink antialiased;
+  font-size: 13.5px;
+}
+
+::selection {
+  @apply bg-lime text-forestDeep;
+}
+
+@layer base {
+  :focus-visible {
+    @apply outline-none ring-2 ring-forest/35 ring-offset-2 ring-offset-cream;
+  }
 }
 
 @layer components {
+  .forest-canvas {
+    background:
+      radial-gradient(60% 55% at 18% 0%, rgba(110, 150, 120, 0.45), transparent 70%),
+      radial-gradient(45% 40% at 95% 8%, rgba(160, 190, 140, 0.18), transparent 70%),
+      linear-gradient(145deg, #35543f 0%, #27412f 46%, #1d3124 100%);
+  }
+
+  .forest-canvas::before {
+    content: "";
+    position: fixed;
+    inset: 0;
+    pointer-events: none;
+    opacity: 0.2;
+    background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='160' height='160'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.9' numOctaves='2'/%3E%3C/filter%3E%3Crect width='160' height='160' filter='url(%23n)' opacity='.18'/%3E%3C/svg%3E");
+  }
+
+  .app-panel {
+    @apply relative rounded-[26px] bg-cream shadow-[0_30px_70px_-35px_rgba(0,0,0,0.75)];
+  }
+
   .card {
-    @apply rounded-xl border border-slate-200 bg-white shadow-card;
+    @apply rounded-2xl border border-line bg-panelSoft shadow-card;
+  }
+
+  .card-hover {
+    @apply transition duration-200 hover:-translate-y-0.5 hover:border-lineStrong hover:shadow-lift;
   }
 
   .btn {
-    @apply inline-flex items-center justify-center gap-2 rounded-lg px-4 py-2 text-sm font-semibold transition disabled:cursor-not-allowed disabled:opacity-60;
+    @apply inline-flex items-center justify-center gap-2 rounded-[10px] px-4 py-2.5 text-[12.5px] font-semibold transition duration-150 disabled:cursor-not-allowed disabled:opacity-50;
   }
 
   .btn-primary {
-    @apply btn bg-brand-600 text-white hover:bg-brand-700;
+    @apply btn bg-ink text-white shadow-[0_10px_22px_-14px_rgba(17,26,21,0.9)] hover:bg-forest;
   }
 
   .btn-secondary {
-    @apply btn border border-slate-300 bg-white text-slate-700 hover:bg-slate-50;
+    @apply btn border border-line bg-panelSoft text-ink hover:border-lineStrong hover:bg-white;
+  }
+
+  .btn-ghost {
+    @apply btn text-muted hover:bg-soft hover:text-ink;
+  }
+
+  .btn-lime {
+    @apply btn bg-lime text-forestDeep shadow-[0_10px_22px_-14px_rgba(160,200,90,0.9)] hover:bg-[#b8dc79];
   }
 
   .input {
-    @apply w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm text-slate-800 outline-none transition focus:border-brand-500 focus:ring-2 focus:ring-brand-100;
+    @apply w-full rounded-[10px] border border-line bg-white px-3.5 py-2.5 text-[12.5px] text-ink outline-none transition placeholder:text-[#A6ADA4] focus:border-forest focus:ring-4 focus:ring-forest/10;
   }
 
   .label {
-    @apply mb-1 block text-xs font-semibold uppercase tracking-wide text-slate-500;
+    @apply mb-1.5 block text-[10px] font-semibold uppercase tracking-[0.09em] text-muted;
   }
 
   .th {
-    @apply px-4 py-3 text-left text-xs font-semibold uppercase tracking-wide text-slate-500;
+    @apply px-3.5 py-3 text-left text-[10px] font-semibold uppercase tracking-[0.07em] text-[#8A9289];
   }
 
   .td {
-    @apply px-4 py-3 text-sm text-slate-700;
+    @apply px-3.5 py-3 text-[12px] text-ink;
+  }
+
+  .num {
+    font-variant-numeric: tabular-nums;
+  }
+
+  .skeleton {
+    @apply animate-pulse rounded-lg bg-[#DDD8CA];
+  }
+
+  .no-scrollbar {
+    scrollbar-width: none;
+  }
+
+  .no-scrollbar::-webkit-scrollbar {
+    display: none;
+  }
+
+  .page-enter {
+    animation: page-enter 0.28s ease-out both;
+  }
+}
+
+@keyframes page-enter {
+  from {
+    opacity: 0;
+    transform: translateY(6px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
   }
 }

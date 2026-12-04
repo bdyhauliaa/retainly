@@ -79,7 +79,6 @@ export interface CustomerDetail extends Customer {
     status: string;
   }[];
 }
-
 export interface SegmentRow {
   segment: string;
   customers: number;
@@ -96,14 +95,41 @@ export interface SegmentsResponse {
   totals: { customers: number; revenue: number };
 }
 
+export interface MonthlyRetentionRow {
+  month: string;
+  eligible: number;
+  retained: number;
+  rate: number;
+}
+
 export interface RetentionResponse {
   repeatRate: number;
   totalCustomers: number;
+  periodMonths: number;
   cohorts: {
     cohort: string;
     size: number;
     months: { offset: number; retained: number; rate: number }[];
   }[];
+  monthlyRetention: MonthlyRetentionRow[];
+}
+
+export interface RfmMatrixCell {
+  r: number;
+  f: number;
+  customers: number;
+  revenue: number;
+}
+
+export interface RfmMatrix {
+  cells: RfmMatrixCell[];
+  totals: { customers: number; revenue: number };
+}
+
+export interface ClvAssumptions {
+  margin: number;
+  lifespanMonths: number;
+  minObservationMonths: number;
 }
 
 export interface ClvResponse {
@@ -111,6 +137,7 @@ export interface ClvResponse {
   median: number;
   total: number;
   buckets: { label: string; count: number }[];
+  assumptions: ClvAssumptions;
   top: {
     id: string;
     name: string | null;
@@ -134,6 +161,38 @@ export interface Recommendation {
   customers: number;
 }
 
+export interface ChurnRecommendationRule {
+  status: "at-risk" | "churn";
+  title: string;
+  action: string;
+  channel: string;
+  template: string;
+  customers: number;
+}
+
+export interface RecommendationsResponse {
+  items: Recommendation[];
+  churnRules: ChurnRecommendationRule[];
+}
+
+export interface ChurnRiskCustomer {
+  id: string;
+  name: string | null;
+  externalId: string;
+  churnStatus: string;
+  daysSinceLast: number;
+  totalSpend: number;
+  clvEstimate: number;
+}
+
+export interface ChurnSummary {
+  status: { active: number; atRisk: number; churn: number; total: number };
+  rates: { atRisk: number; churn: number; risk: number };
+  thresholdMultiplier: number;
+  topAtRisk: ChurnRiskCustomer[];
+  topChurn: ChurnRiskCustomer[];
+}
+
 export interface ImportSummary {
   uploadId: string;
   filename: string;
@@ -143,4 +202,24 @@ export interface ImportSummary {
   customers: number;
   referenceDate: string;
   errors: { row: number; reason: string }[];
+  warnings: { row: number; reason: string }[];
+  errorCounts: Record<string, number>;
+  warningCounts: Record<string, number>;
+  errorTotal: number;
+  warningTotal: number;
+}
+
+export interface WorkspaceSettings {
+  churnMultiplier: number;
+  clvMargin: number;
+  clvLifespanMonths: number;
+}
+
+export interface SettingsResponse {
+  settings: WorkspaceSettings;
+}
+
+export interface UpdateSettingsResponse {
+  settings: WorkspaceSettings;
+  recomputedCustomers: number;
 }

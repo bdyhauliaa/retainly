@@ -5,6 +5,86 @@ import { api } from "../lib/api";
 import { numberId, shortDate } from "../lib/format";
 import type { ImportSummary } from "../types";
 
+type ResultTab = "summary" | "errors" | "warnings";
+
+const STEPS = [
+  { title: "Unggah", description: "Pilih file CSV" },
+  { title: "Proses", description: "Bersihkan & hitung" },
+  { title: "Hasil", description: "Tinjau ringkasan" },
+];
+
+function IssueList({
+  items,
+  counts,
+  total,
+  tone,
+}: {
+  items: { row: number; reason: string }[];
+  counts: Record<string, number>;
+  total: number;
+  tone: "error" | "warning";
+}) {
+  const entries = Object.entries(counts).sort((a, b) => b[1] - a[1]);
+  const styles =
+    tone === "error"
+      ? {
+          chip: "bg-[#F7E3E1] text-[#B42318]",
+          border: "border-[#E8C9C6]",
+        }
+      : {
+          chip: "bg-[#F8E9DA] text-[#A65A1F]",
+          border: "border-[#EAD3BE]",
+        };
+
+  if (total === 0 && items.length === 0) {
+    return (
+      <p className="py-8 text-center text-[11px] text-muted">
+        Tidak ada {tone === "error" ? "error" : "peringatan"} pada file ini.
+      </p>
+    );
+  }
+
+  return (
+    <div>
+      {entries.length > 0 ? (
+        <div className="mb-3 flex flex-wrap gap-1.5">
+          {entries.map(([reason, count]) => (
+            <span
+              key={reason}
+              className={`rounded-full px-2.5 py-1 text-[10px] font-medium ${styles.chip}`}
+            >
+              {reason} · {numberId(count)}
+            </span>
+          ))}
+        </div>
+      ) : null}
+
+      {items.length > 0 ? (
+        <div className={`max-h-72 overflow-auto rounded-xl border ${styles.border}`}>
+          <table className="min-w-full">
+            <thead className="sticky top-0 border-b border-line bg-[#F4F1E8]">
+              <tr>
+                <th className="th w-24">Baris</th>
+                <th className="th">Alasan</th>
+              </tr>
+            </thead>
+            <tbody className="divide-y divide-[#E7E3D7]">
+              {items.map((row) => (
+                <tr key={`${row.row}-${row.reason}`}>
+                  <td className="num px-3.5 py-2 text-[10.5px] text-muted">
+                    baris {row.row}
+                  </td>
+                  <td className="px-3.5 py-2 text-[11px]">{row.reason}</td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </div>
+      ) : null}
+    </div>
+  );
+}
+
 export function Import() {
   const inputRef = useRef<HTMLInputElement>(null);
   const [file, setFile] = useState<File | null>(null);
@@ -12,11 +92,13 @@ export function Import() {
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [summary, setSummary] = useState<ImportSummary | null>(null);
+  const [resultTab, setResultTab] = useState<ResultTab>("summary");
 
   const pickFile = (next: File | null) => {
     setError(null);
     setSummary(null);
     setFile(next);
+    setResultTab("summary");
   };
 
   const handleDrop = (event: DragEvent<HTMLLabelElement>) => {
@@ -38,8 +120,11 @@ export function Import() {
       setSummary(result);
       setFile(null);
       if (inputRef.current) inputRef.current.value = "";
+      setResultTab(
+        result.errorTotal > 0 ? "errors" : result.warningTotal > 0 ? "warnings" : "summary"
+      );
     } catch (err) {
-      setError(err instanceof Error ? err.message : "Gagal mengunggah file");
+      setError(err instanceof Error ? err.message : "Gagal mengunggah");
     } finally {
       setLoading(false);
     }
@@ -53,22 +138,57 @@ export function Import() {
     }
   }, []);
 
+  const currentStep = summary ? 2 : loading ? 1 : 0;
+
   return (
     <>
       <PageHeader
-        title="Impor data transaksi"
-        description="Unggah file CSV berisi riwayat transaksi. Retainly akan membersihkan data, menghitung RFM, churn, dan CLV secara otomatis."
+        title="Impor data"
+        description="Unggah riwayat transaksi; Retainly akan membersihkan data dan menghitung analitik."
         action={
           <button type="button" className="btn-secondary" onClick={handleTemplate}>
-            Unduh template CSV
+            Template CSV
           </button>
         }
       />
 
       {error ? <ErrorNote message={error} /> : null}
 
-      <div className="mt-4 grid gap-4 lg:grid-cols-3">
-        <div className="lg:col-span-2">
+      <div className="mb-4 flex flex-wrap items-center gap-2 rounded-2xl border border-line bg-white/70 px-4 py-3">
+        {STEPS.map((step, index) => {
+          const done = index < currentStep;
+          const active = index === currentStep;
+          return (
+            <div key={step.title} className="flex items-center gap-2">
+              <div className="flex items-center gap-2.5">
+                <span
+                  className={`flex h-7 w-7 items-center justify-center rounded-full text-[10px] font-bold ${
+                    done
+                      ? "bg-ok text-white"
+                      : active
+                        ? "bg-royal text-white"
+                        : "bg-soft text-muted"
+                  }`}
+                >
+                  {done ? "✓" : index + 1}
+                </span>
+                <div>
+                  <p className={`text-[11px] font-semibold ${active || done ? "text-ink" : "text-muted"}`}>
+                    {step.title}
+                  </p>
+                  <p className="text-[9.5px] text-muted">{step.description}</p>
+                </div>
+              </div>
+              {index < STEPS.length - 1 ? (
+                <span className={`mx-1 h-px w-8 sm:w-16 ${done ? "bg-ok/40" : "bg-line"}`} />
+              ) : null}
+            </div>
+          );
+        })}
+      </div>
+
+      <div className="grid gap-3 lg:grid-cols-[1.5fr_1fr]">
+        <div className="card p-5">
           <label
             onDragOver={(event) => {
               event.preventDefault();
@@ -76,10 +196,10 @@ export function Import() {
             }}
             onDragLeave={() => setDragging(false)}
             onDrop={handleDrop}
-            className={`flex cursor-pointer flex-col items-center justify-center gap-3 rounded-xl border-2 border-dashed px-6 py-14 text-center transition ${
+            className={`flex cursor-pointer flex-col items-center justify-center gap-3 rounded-2xl border border-dashed px-6 py-12 text-center transition ${
               dragging
-                ? "border-brand-500 bg-brand-50"
-                : "border-slate-300 bg-white hover:border-brand-400"
+                ? "border-royal bg-royalSoft"
+                : "border-[#D5D0C2] bg-[#F4F1E8] hover:border-royal/40 hover:bg-royalSoft/40"
             }`}
           >
             <input
@@ -89,166 +209,189 @@ export function Import() {
               className="hidden"
               onChange={(event) => pickFile(event.target.files?.[0] ?? null)}
             />
-            <span className="flex h-12 w-12 items-center justify-center rounded-full bg-brand-50 text-brand-600">
-              <svg
-                className="h-6 w-6"
-                fill="none"
-                viewBox="0 0 24 24"
-                stroke="currentColor"
-                strokeWidth={1.8}
-              >
-                <path
-                  strokeLinecap="round"
-                  strokeLinejoin="round"
-                  d="M12 16V4m0 0 4 4m-4-4L8 8M4 16v3a1 1 0 0 0 1 1h14a1 1 0 0 0 1-1v-3"
-                />
+            <span className="flex h-12 w-12 items-center justify-center rounded-2xl bg-white text-royal shadow-card">
+              <svg className="h-5 w-5" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={1.8}>
+                <path strokeLinecap="round" strokeLinejoin="round" d="M12 16V4m0 0 4 4m-4-4L8 8M4 16v3a1 1 0 0 0 1 1h14a1 1 0 0 0 1-1v-3" />
               </svg>
             </span>
             <div>
-              <p className="text-sm font-semibold text-slate-900">
-                {file ? file.name : "Tarik file CSV ke sini, atau klik untuk memilih"}
-              </p>
-              <p className="mt-1 text-xs text-slate-500">
-                Maksimal 20 MB. Kolom wajib: order_id, order_date, customer_id, total.
+              <span className="text-[13px] font-semibold text-ink">
+                {file ? file.name : "Letakkan CSV di sini"}
+              </span>
+              <p className="mt-1 text-[10.5px] text-muted">
+                atau klik untuk memilih file · maksimal 20 MB
               </p>
             </div>
             {file ? (
-              <p className="text-xs text-slate-500">
-                {(file.size / 1024).toFixed(0)} KB siap diunggah
-              </p>
+              <span className="rounded-full bg-white px-2.5 py-1 text-[10px] font-medium text-muted">
+                {(file.size / 1024).toFixed(1)} KB
+              </span>
             ) : null}
           </label>
 
-          <div className="mt-4 flex items-center gap-3">
+          <div className="mt-4 flex flex-wrap items-center gap-2">
             <button
               type="button"
               className="btn-primary"
               onClick={handleUpload}
               disabled={!file || loading}
             >
-              {loading ? "Mengolah data…" : "Unggah dan proses"}
+              {loading ? "Memproses…" : "Unggah dan proses"}
             </button>
             {file ? (
               <button
                 type="button"
-                className="btn-secondary"
+                className="btn-ghost"
                 onClick={() => pickFile(null)}
                 disabled={loading}
               >
-                Batal
+                Batalkan
               </button>
             ) : null}
+            <span className="ml-auto text-[10px] text-muted">
+              Data lama akan diganti oleh berkas baru.
+            </span>
           </div>
-
-          <p className="mt-3 text-xs text-slate-500">
-            Catatan: unggahan baru akan <strong>menggantikan</strong> seluruh data
-            transaksi di workspace ini.
-          </p>
         </div>
 
-        <aside className="card h-fit p-5">
-          <h2 className="text-sm font-semibold text-slate-900">Format kolom</h2>
-          <p className="mt-1 text-xs text-slate-500">
-            Hanya empat kolom pertama yang wajib.
+        <div className="card p-5">
+          <h2 className="font-display text-[14px] font-bold text-ink">Format file</h2>
+          <p className="mt-1 text-[10.5px] leading-relaxed text-muted">
+            Gunakan header kolom berikut. Nama kolom tambahan akan diabaikan.
           </p>
-          <ul className="mt-4 space-y-2 text-xs text-slate-600">
-            {[
-              ["order_id", "wajib", "ID unik pesanan"],
-              ["order_date", "wajib", "YYYY-MM-DD atau DD/MM/YYYY"],
-              ["customer_id", "wajib", "ID unik pelanggan"],
-              ["total", "wajib", "Nilai transaksi (Rp)"],
-              ["customer_name", "opsional", "Nama pelanggan"],
-              ["phone", "opsional", "Nomor WhatsApp"],
-              ["product", "opsional", "Nama produk"],
-              ["qty", "opsional", "Jumlah item"],
-              ["channel", "opsional", "Shopee/TikTok Shop/dll"],
-              ["status", "opsional", "completed/cancelled/returned"],
-            ].map(([name, level, description]) => (
-              <li key={name} className="flex items-start justify-between gap-3">
-                <div>
-                  <code className="rounded bg-slate-100 px-1.5 py-0.5 text-[11px] text-slate-700">
-                    {name}
-                  </code>
-                  <p className="mt-0.5 text-[11px] text-slate-400">{description}</p>
-                </div>
-                <span
-                  className={`shrink-0 rounded-full px-2 py-0.5 text-[10px] font-semibold ${
-                    level === "wajib"
-                      ? "bg-rose-50 text-rose-600"
-                      : "bg-slate-100 text-slate-500"
-                  }`}
-                >
-                  {level}
-                </span>
-              </li>
+
+          <h3 className="mt-4 text-[9.5px] font-semibold uppercase tracking-[0.08em] text-muted">
+            Wajib
+          </h3>
+          <div className="mt-2 flex flex-wrap gap-1.5">
+            {["order_id", "order_date", "customer_id", "total"].map((column) => (
+              <span
+                key={column}
+                className="rounded-full bg-[#F8E9DA] px-2.5 py-1 text-[10px] font-semibold text-[#A65A1F]"
+              >
+                {column}
+              </span>
             ))}
-          </ul>
-        </aside>
+          </div>
+
+          <h3 className="mt-4 text-[9.5px] font-semibold uppercase tracking-[0.08em] text-muted">
+            Opsional
+          </h3>
+          <div className="mt-2 flex flex-wrap gap-1.5">
+            {["customer_name", "phone", "product", "channel", "status"].map((column) => (
+              <span
+                key={column}
+                className="rounded-full bg-[#E7E6DE] px-2.5 py-1 text-[10px] font-medium text-[#58645A]"
+              >
+                {column}
+              </span>
+            ))}
+          </div>
+
+          <div className="mt-5 rounded-xl border border-line bg-[#F4F1E8] p-3.5">
+            <p className="text-[10px] font-semibold text-ink">Tips</p>
+            <p className="mt-1 text-[10px] leading-relaxed text-muted">
+              Pastikan tanggal berformat YYYY-MM-DD dan nominal berupa angka tanpa pemisah
+              ribuan. Baris tidak valid akan dilaporkan, baris valid tetap diproses.
+            </p>
+          </div>
+        </div>
       </div>
 
       {summary ? (
-        <div className="card mt-6 p-5">
-          <div className="flex flex-wrap items-center justify-between gap-3">
+        <div className="card mt-3 overflow-hidden">
+          <div className="flex flex-wrap items-center justify-between gap-3 border-b border-line px-5 py-4">
             <div>
-              <h2 className="text-sm font-semibold text-slate-900">
-                Impor selesai — {summary.filename}
+              <h2 className="font-display text-[14px] font-bold text-ink">
+                {summary.filename}
               </h2>
-              <p className="text-xs text-slate-500">
-                Tanggal acuan analisis: {shortDate(summary.referenceDate)}
+              <p className="mt-0.5 text-[10.5px] text-muted">
+                Referensi data · {shortDate(summary.referenceDate)}
               </p>
             </div>
             <Link to="/" className="btn-primary">
-              Lihat dashboard
+              Lihat ringkasan
             </Link>
           </div>
 
-          <div className="mt-4 grid gap-3 sm:grid-cols-4">
+          <div className="grid gap-3 px-5 py-4 sm:grid-cols-4">
             {[
-              ["Baris dibaca", summary.rowCount],
-              ["Baris valid", summary.validCount],
-              ["Dibuang", summary.discardedCount],
-              ["Pelanggan", summary.customers],
-            ].map(([label, value]) => (
-              <div key={String(label)} className="rounded-lg bg-slate-50 p-3">
-                <p className="text-[11px] font-semibold uppercase tracking-wide text-slate-500">
+              ["Dibaca", summary.rowCount, "baris"],
+              ["Valid", summary.validCount, "baris"],
+              ["Dibuang", summary.discardedCount, "baris"],
+              ["Pelanggan", summary.customers, "profil"],
+            ].map(([label, value, unit]) => (
+              <div key={String(label)} className="rounded-xl border border-line bg-[#F4F1E8] px-3.5 py-3">
+                <p className="text-[9px] font-semibold uppercase tracking-[0.08em] text-muted">
                   {label}
                 </p>
-                <p className="mt-1 text-lg font-bold text-slate-900">
+                <p className="num mt-1 font-display text-[20px] font-bold text-ink">
                   {numberId(Number(value))}
                 </p>
+                <p className="text-[9.5px] text-muted">{unit}</p>
               </div>
             ))}
           </div>
 
-          {summary.errors.length > 0 ? (
-            <div className="mt-4">
-              <p className="text-xs font-semibold text-slate-600">
-                Contoh baris yang dibuang
-              </p>
-              <div className="mt-2 max-h-40 overflow-auto rounded-lg border border-slate-200">
-                <table className="min-w-full text-xs">
-                  <thead className="bg-slate-50">
-                    <tr>
-                      <th className="px-3 py-2 text-left font-semibold text-slate-500">
-                        Baris
-                      </th>
-                      <th className="px-3 py-2 text-left font-semibold text-slate-500">
-                        Alasan
-                      </th>
-                    </tr>
-                  </thead>
-                  <tbody className="divide-y divide-slate-100">
-                    {summary.errors.map((row) => (
-                      <tr key={`${row.row}-${row.reason}`}>
-                        <td className="px-3 py-1.5 text-slate-600">{row.row}</td>
-                        <td className="px-3 py-1.5 text-slate-600">{row.reason}</td>
-                      </tr>
-                    ))}
-                  </tbody>
-                </table>
+          <div className="no-scrollbar flex gap-1 overflow-x-auto border-b border-line px-5">
+            {[
+              { key: "summary" as ResultTab, label: "Ringkasan" },
+              { key: "errors" as ResultTab, label: `Error (${summary.errorTotal})` },
+              { key: "warnings" as ResultTab, label: `Peringatan (${summary.warningTotal})` },
+            ].map((tab) => (
+              <button
+                key={tab.key}
+                type="button"
+                onClick={() => setResultTab(tab.key)}
+                className={`whitespace-nowrap border-b-2 px-3 py-2.5 text-[11px] font-semibold transition ${
+                  resultTab === tab.key
+                    ? "border-royal text-royal"
+                    : "border-transparent text-muted hover:text-ink"
+                }`}
+              >
+                {tab.label}
+              </button>
+            ))}
+          </div>
+
+          <div className="p-5">
+            {resultTab === "summary" ? (
+              <div className="space-y-3">
+                <p className="text-[11.5px] leading-relaxed text-ink">
+                  {numberId(summary.validCount)} dari {numberId(summary.rowCount)} baris berhasil
+                  diproses menjadi {numberId(summary.customers)} profil pelanggan.
+                </p>
+                <div className="flex flex-wrap gap-2">
+                  <span className="rounded-full bg-[#E7F0DF] px-2.5 py-1 text-[10px] font-semibold text-[#2F6B47]">
+                    {numberId(summary.validCount)} valid
+                  </span>
+                  <span className="rounded-full bg-[#F7E3E1] px-2.5 py-1 text-[10px] font-semibold text-[#B42318]">
+                    {numberId(summary.errorTotal)} error
+                  </span>
+                  <span className="rounded-full bg-[#F8E9DA] px-2.5 py-1 text-[10px] font-semibold text-[#A65A1F]">
+                    {numberId(summary.warningTotal)} peringatan
+                  </span>
+                </div>
+                <p className="text-[10px] text-muted">
+                  Analitik RFM, churn, dan CLV sudah dihitung ulang untuk workspace ini.
+                </p>
               </div>
-            </div>
-          ) : null}
+            ) : resultTab === "errors" ? (
+              <IssueList
+                items={summary.errors}
+                counts={summary.errorCounts}
+                total={summary.errorTotal}
+                tone="error"
+              />
+            ) : (
+              <IssueList
+                items={summary.warnings}
+                counts={summary.warningCounts}
+                total={summary.warningTotal}
+                tone="warning"
+              />
+            )}
+          </div>
         </div>
       ) : null}
     </>

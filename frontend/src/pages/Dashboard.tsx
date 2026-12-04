@@ -1,36 +1,83 @@
 import { useEffect, useState } from "react";
 import { Link } from "react-router-dom";
 import {
-  Bar,
-  BarChart,
+  Area,
+  AreaChart,
   CartesianGrid,
-  Line,
-  LineChart,
   ResponsiveContainer,
   Tooltip,
   XAxis,
   YAxis,
 } from "recharts";
 import { SegmentBadge } from "../components/Badges";
-import {
-  EmptyState,
-  ErrorNote,
-  KpiCard,
-  PageHeader,
-  Spinner,
-} from "../components/Ui";
+import { Avatar, EmptyState, ErrorNote, Skeleton } from "../components/Ui";
 import { api } from "../lib/api";
-import {
-  compactRupiah,
-  monthLabel,
-  numberId,
-  percent,
-  rupiah,
-} from "../lib/format";
-import type { DashboardSummary } from "../types";
+import { compactRupiah, monthLabel, numberId, percent } from "../lib/format";
+import type {
+  DashboardSummary,
+  RecommendationsResponse,
+} from "../types";
+
+const SEGMENTS = ["Champions", "Loyal", "Potential", "At Risk", "New", "Hibernating"];
+
+const SEGMENT_COLORS: Record<string, string> = {
+  Champions: "#6F9A4E",
+  Loyal: "#2F5D45",
+  Potential: "#7A9A5A",
+  New: "#4E6B57",
+  "At Risk": "#D9772F",
+  Hibernating: "#B7BFAF",
+};
+
+function HeroRing({ value }: { value: number }) {
+  const percentValue = Math.max(0, Math.min(100, value * 100));
+  return (
+    <div
+      className="relative grid h-[96px] w-[96px] shrink-0 place-items-center rounded-full"
+      style={{
+        background: `conic-gradient(#111A15 0 ${percentValue}%, rgba(17,26,21,0.12) 0)`,
+      }}
+      aria-label={`Repeat rate ${percent(value)}`}
+    >
+      <div className="grid h-[76px] w-[76px] place-items-center rounded-full bg-cream text-center">
+        <div>
+          <p className="num font-display text-[16px] font-extrabold leading-none tracking-[-0.03em] text-ink">
+            {percent(value)}
+          </p>
+          <p className="mt-1 text-[7.5px] font-semibold uppercase tracking-[0.12em] text-muted">
+            repeat
+          </p>
+        </div>
+      </div>
+    </div>
+  );
+}
+
+function Stat({
+  label,
+  value,
+  hint,
+}: {
+  label: string;
+  value: string;
+  hint: string;
+}) {
+  return (
+    <div className="min-w-0 border-line px-1 sm:border-l sm:first:border-l-0 sm:pl-4">
+      <p className="text-[9px] font-semibold uppercase tracking-[0.13em] text-muted">
+        {label}
+      </p>
+      <p className="num mt-1.5 font-display text-[23px] font-extrabold leading-none tracking-[-0.04em] text-ink sm:text-[26px]">
+        {value}
+      </p>
+      <p className="mt-1.5 truncate text-[9.5px] text-muted">{hint}</p>
+    </div>
+  );
+}
 
 export function Dashboard() {
   const [data, setData] = useState<DashboardSummary | null>(null);
+  const [ruleCount, setRuleCount] = useState<number | null>(null);
   const [error, setError] = useState<string | null>(null);
 
   useEffect(() => {
@@ -38,24 +85,50 @@ export function Dashboard() {
       .get<DashboardSummary>("/dashboard/summary")
       .then(setData)
       .catch((err: Error) => setError(err.message));
+
+    api
+      .get<RecommendationsResponse>("/recommendations")
+      .then((result) => setRuleCount(result.items.length))
+      .catch(() => setRuleCount(null));
   }, []);
 
   if (error) return <ErrorNote message={error} />;
-  if (!data) return <Spinner />;
+
+  if (!data) {
+    return (
+      <div className="space-y-4">
+        <Skeleton className="h-10 w-64" />
+        <div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-4">
+          {Array.from({ length: 4 }).map((_, index) => (
+            <div key={index} className="card p-5">
+              <Skeleton className="h-3 w-24" />
+              <Skeleton className="mt-3 h-7 w-28" />
+              <Skeleton className="mt-3 h-3 w-20" />
+            </div>
+          ))}
+        </div>
+        <div className="card h-64 p-5">
+          <Skeleton className="h-4 w-32" />
+          <Skeleton className="mt-6 h-44 w-full" />
+        </div>
+      </div>
+    );
+  }
 
   if (data.kpi.customers === 0) {
     return (
       <>
-        <PageHeader
-          title="Dashboard"
-          description="Ringkasan kondisi retensi toko Anda."
-        />
+        <div className="mb-6 text-center">
+          <h1 className="font-display text-[32px] font-extrabold leading-[1.02] tracking-[-0.05em] text-ink sm:text-[48px] lg:text-[60px]">
+            Retensi pelanggan
+          </h1>
+        </div>
         <EmptyState
-          title="Belum ada data pelanggan"
-          description="Unggah file transaksi CSV untuk melihat segmen pelanggan, risiko churn, dan rekomendasi retensi."
+          title="Belum ada data"
+          description="Unggah file transaksi untuk melihat ringkasan retensi toko."
           action={
-            <Link to="/import" className="btn-primary mt-2">
-              Impor data transaksi
+            <Link to="/import" className="btn-lime mt-2">
+              Impor CSV
             </Link>
           }
         />
@@ -64,154 +137,321 @@ export function Dashboard() {
   }
 
   const revenueData = data.revenueByMonth.map((row) => ({
-    ...row,
     label: monthLabel(row.month),
+    revenue: row.revenue,
   }));
+  const totalCustomers = data.kpi.customers;
 
   return (
     <>
-      <PageHeader
-        title="Dashboard"
-        description="Gambaran umum retensi toko Anda berdasarkan transaksi terakhir."
-      />
+      <div className="relative flex flex-col items-center justify-center py-1 text-center lg:py-3">
+        <h1 className="font-display text-[32px] font-extrabold leading-[1.02] tracking-[-0.05em] text-ink sm:text-[48px] lg:text-[60px]">
+          Retensi pelanggan
+        </h1>
 
-      <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
-        <KpiCard
-          label="Total pelanggan"
-          value={numberId(data.kpi.customers)}
-          hint={`Rata-rata ${data.kpi.avgOrders.toFixed(1)} order per pelanggan`}
-        />
-        <KpiCard
-          label="Repeat rate"
-          value={percent(data.kpi.repeatRate)}
-          hint="Pelanggan dengan 2 order atau lebih"
-          tone="success"
-        />
-        <KpiCard
-          label="Total pendapatan"
-          value={compactRupiah(data.kpi.revenue)}
-          hint={rupiah(data.kpi.revenue)}
-        />
-        <KpiCard
-          label="Pelanggan At Risk"
-          value={numberId(data.kpi.atRisk)}
-          hint={`${numberId(data.kpi.churn)} pelanggan sudah churn`}
-          tone="warning"
-        />
-      </div>
-
-      <div className="mt-6 grid gap-4 lg:grid-cols-3">
-        <div className="card p-5 lg:col-span-2">
-          <div className="mb-4 flex items-baseline justify-between">
-            <div>
-              <h2 className="text-sm font-semibold text-slate-900">
-                Pendapatan per bulan
-              </h2>
-              <p className="text-xs text-slate-500">12 bulan terakhir</p>
-            </div>
-          </div>
-          <div className="h-64">
-            <ResponsiveContainer width="100%" height="100%">
-              <LineChart data={revenueData}>
-                <CartesianGrid strokeDasharray="3 3" stroke="#E2E8F0" />
-                <XAxis dataKey="label" tick={{ fontSize: 11 }} stroke="#94A3B8" />
-                <YAxis
-                  tick={{ fontSize: 11 }}
-                  stroke="#94A3B8"
-                  tickFormatter={(value) => compactRupiah(Number(value))}
-                  width={70}
-                />
-                <Tooltip
-                  formatter={(value) => rupiah(Number(value))}
-                  labelStyle={{ fontSize: 12 }}
-                />
-                <Line
-                  type="monotone"
-                  dataKey="revenue"
-                  stroke="#4F46E5"
-                  strokeWidth={2.5}
-                  dot={false}
-                  name="Pendapatan"
-                />
-              </LineChart>
-            </ResponsiveContainer>
-          </div>
-        </div>
-
-        <div className="card p-5">
-          <h2 className="text-sm font-semibold text-slate-900">Sebaran segmen</h2>
-          <p className="text-xs text-slate-500">Jumlah pelanggan per segmen</p>
-          <div className="mt-4 h-56">
-            <ResponsiveContainer width="100%" height="100%">
-              <BarChart
-                data={data.segmentDistribution.map((row) => ({
-                  ...row,
-                  short: row.segment === "Hibernating" ? "Hibern." : row.segment,
-                }))}
-                layout="vertical"
-                margin={{ left: 4, right: 12 }}
-              >
-                <CartesianGrid strokeDasharray="3 3" stroke="#E2E8F0" horizontal={false} />
-                <XAxis type="number" tick={{ fontSize: 11 }} stroke="#94A3B8" />
-                <YAxis
-                  type="category"
-                  dataKey="short"
-                  width={72}
-                  tick={{ fontSize: 11 }}
-                  stroke="#94A3B8"
-                />
-                <Tooltip formatter={(value) => numberId(Number(value))} />
-                <Bar dataKey="customers" fill="#6366F1" radius={[0, 4, 4, 0]} name="Pelanggan" />
-              </BarChart>
-            </ResponsiveContainer>
-          </div>
-        </div>
-      </div>
-
-      <div className="mt-6 card overflow-hidden">
-        <div className="flex items-center justify-between border-b border-slate-200 px-5 py-4">
-          <div>
-            <h2 className="text-sm font-semibold text-slate-900">
-              Pelanggan At Risk dengan nilai tertinggi
-            </h2>
-            <p className="text-xs text-slate-500">
-              Dulu sering membeli, sekarang mulai menghilang — prioritas win-back.
+        <div className="mt-4 flex items-center justify-center gap-3 lg:absolute lg:right-0 lg:top-1/2 lg:mt-0 lg:-translate-y-1/2 lg:justify-end">
+          <div className="hidden text-right sm:block">
+            <p className="text-[9px] font-semibold uppercase tracking-[0.12em] text-muted">
+              Repeat rate
+            </p>
+            <p className="mt-1 text-[10.5px] text-muted">
+              {numberId(Math.round(data.kpi.repeatRate * totalCustomers))} pelanggan
+              kembali order
             </p>
           </div>
-          <Link to="/customers?status=at-risk" className="text-xs font-semibold text-brand-600">
+          <HeroRing value={data.kpi.repeatRate} />
+        </div>
+      </div>
+
+      <div className="mt-5 grid grid-cols-2 gap-y-4 border-y border-line py-4 lg:grid-cols-4">
+        <Stat
+          label="Pelanggan"
+          value={numberId(data.kpi.customers)}
+          hint={`${data.kpi.avgOrders.toFixed(1)} order rata-rata`}
+        />
+        <Stat
+          label="Pendapatan"
+          value={compactRupiah(data.kpi.revenue)}
+          hint={`CLV rata-rata ${compactRupiah(data.kpi.avgClv)}`}
+        />
+        <Stat
+          label="At risk"
+          value={numberId(data.kpi.atRisk)}
+          hint={`${percent(data.kpi.atRisk / totalCustomers)} dari total`}
+        />
+        <Stat
+          label="Churn"
+          value={numberId(data.kpi.churn)}
+          hint={`${percent(data.kpi.churn / totalCustomers)} sudah berhenti`}
+        />
+      </div>
+
+      <div className="mt-4 flex flex-wrap items-center gap-1.5">
+        <Link
+          to="/customers"
+          className="rounded-full bg-ink px-3 py-1.5 text-[10px] font-semibold text-white"
+        >
+          Semua
+        </Link>
+        {SEGMENTS.map((segment) => (
+          <Link
+            key={segment}
+            to={`/customers?segment=${encodeURIComponent(segment)}`}
+            className="rounded-full border border-line bg-white/55 px-3 py-1.5 text-[10px] font-semibold text-[#4F5A51] transition hover:border-lineStrong hover:bg-white hover:text-ink"
+          >
+            {segment}
+          </Link>
+        ))}
+        <Link
+          to="/import"
+          className="rounded-full bg-lime px-3 py-1.5 text-[10px] font-bold text-forestDeep transition hover:bg-[#b8dc79]"
+        >
+          + Impor CSV
+        </Link>
+      </div>
+
+      <div className="mt-4 grid gap-3 lg:grid-cols-[1.6fr_1fr]">
+        <div className="relative overflow-hidden rounded-2xl bg-gradient-to-br from-[#121D16] to-[#0C1410] p-4 text-[#F7F5EE] shadow-lift sm:p-5">
+          <div className="pointer-events-none absolute -right-16 -top-20 h-56 w-56 rounded-full bg-lime/15 blur-3xl" />
+          <div className="relative flex items-start justify-between gap-3">
+            <div>
+              <p className="text-[9px] font-semibold uppercase tracking-[0.13em] text-white/45">
+                Tren pendapatan
+              </p>
+              <p className="num mt-1.5 font-display text-[26px] font-extrabold leading-none tracking-[-0.04em]">
+                {compactRupiah(data.kpi.revenue)}
+              </p>
+            </div>
+            <div className="flex gap-1.5">
+              <Link
+                to="/clv"
+                aria-label="Lihat nilai pelanggan"
+                className="grid h-8 w-8 place-items-center rounded-full border border-white/20 text-white/80 transition hover:bg-white/10 hover:text-white"
+              >
+                <svg className="h-3.5 w-3.5" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2}>
+                  <path strokeLinecap="round" strokeLinejoin="round" d="M4 19V9m5 10V5m5 14v-7m5 7V3" />
+                </svg>
+              </Link>
+              <Link
+                to="/recommendations"
+                aria-label="Lihat rekomendasi"
+                className="grid h-8 w-8 place-items-center rounded-full border border-white/20 text-white/80 transition hover:bg-white/10 hover:text-white"
+              >
+                <svg className="h-3.5 w-3.5" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2}>
+                  <path strokeLinecap="round" strokeLinejoin="round" d="M12 3l2.1 4.9L19 9l-4.9 2.1L12 16l-2.1-4.9L5 9l4.9-1.1L12 3Z" />
+                </svg>
+              </Link>
+            </div>
+          </div>
+
+          <div className="relative mt-3 h-[190px]">
+            <ResponsiveContainer width="100%" height="100%">
+              <AreaChart data={revenueData} margin={{ left: 0, right: 4, top: 8, bottom: 0 }}>
+                <defs>
+                  <linearGradient id="revenueFill" x1="0" y1="0" x2="0" y2="1">
+                    <stop offset="0%" stopColor="#C9EA8D" stopOpacity={0.34} />
+                    <stop offset="100%" stopColor="#C9EA8D" stopOpacity={0} />
+                  </linearGradient>
+                </defs>
+                <CartesianGrid stroke="rgba(247,245,238,0.09)" vertical={false} />
+                <XAxis
+                  dataKey="label"
+                  tick={{ fontSize: 9, fill: "rgba(247,245,238,0.5)" }}
+                  axisLine={false}
+                  tickLine={false}
+                  dy={6}
+                />
+                <YAxis
+                  tick={{ fontSize: 9, fill: "rgba(247,245,238,0.5)" }}
+                  axisLine={false}
+                  tickLine={false}
+                  tickFormatter={(value) => `Rp${Math.round(Number(value) / 1_000_000)}jt`}
+                  width={38}
+                />
+                <Tooltip
+                  formatter={(value) => [compactRupiah(Number(value)), "Pendapatan"]}
+                  contentStyle={{
+                    fontSize: 11,
+                    borderRadius: 10,
+                    border: "1px solid rgba(247,245,238,0.14)",
+                    background: "#14211A",
+                    color: "#F7F5EE",
+                  }}
+                />
+                <Area
+                  type="monotone"
+                  dataKey="revenue"
+                  stroke="#C9EA8D"
+                  strokeWidth={2.4}
+                  fill="url(#revenueFill)"
+                  activeDot={{ r: 4, strokeWidth: 2, stroke: "#0C1410", fill: "#C9EA8D" }}
+                />
+              </AreaChart>
+            </ResponsiveContainer>
+          </div>
+
+          <div className="relative mt-3 flex flex-wrap items-center gap-3 border-t border-white/10 pt-3">
+            <div className="flex">
+              {data.topAtRisk.slice(0, 4).map((row, index) => (
+                <span
+                  key={row.id}
+                  className={`flex h-7 w-7 items-center justify-center rounded-full border-2 border-[#0C1410] text-[8px] font-bold text-[#1B291D] ${
+                    index > 0 ? "-ml-2" : ""
+                  }`}
+                  style={{
+                    background: ["#E9B872", "#C9EA8D", "#D8A6A0", "#A9C7D8"][index % 4],
+                  }}
+                  title={row.name ?? row.externalId}
+                >
+                  {(row.name ?? row.externalId).slice(0, 2).toUpperCase()}
+                </span>
+              ))}
+            </div>
+            <p className="text-[10px] leading-snug text-white/55">
+              <span className="font-semibold text-white">
+                {numberId(data.topAtRisk.length)} pelanggan prioritas
+              </span>
+              <br />
+              belanja tinggi &amp; berisiko
+            </p>
+            <Link
+              to="/customers?segment=At%20Risk"
+              className="ml-auto rounded-full bg-lime px-3 py-1.5 text-[10px] font-bold text-forestDeep transition hover:bg-[#b8dc79]"
+            >
+              Lihat â†’
+            </Link>
+          </div>
+        </div>
+
+        <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-1">
+          <div className="card flex flex-col p-4">
+            <div className="flex items-center gap-2">
+              <span className="grid h-7 w-7 place-items-center rounded-lg bg-[#F8E9DA] text-[#A65A1F]">
+                <svg className="h-3.5 w-3.5" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={1.9}>
+                  <path strokeLinecap="round" strokeLinejoin="round" d="M12 9v4m0 4h.01M10.3 3.9 2.4 17.4A2 2 0 0 0 4.1 20h15.8a2 2 0 0 0 1.7-2.6L13.7 3.9a2 2 0 0 0-3.4 0Z" />
+                </svg>
+              </span>
+              <p className="text-[9px] font-semibold uppercase tracking-[0.12em] text-muted">
+                Pelanggan berisiko
+              </p>
+            </div>
+            <p className="num mt-3 font-display text-[30px] font-extrabold leading-none tracking-[-0.05em] text-ink">
+              {numberId(data.kpi.atRisk)}
+            </p>
+            <div className="mt-2 flex flex-wrap gap-1.5">
+              <span className="rounded-full bg-[#F8E9DA] px-2 py-0.5 text-[9.5px] font-bold text-[#A65A1F]">
+                {percent(data.kpi.atRisk / totalCustomers)} dari total
+              </span>
+              <span className="rounded-full bg-soft px-2 py-0.5 text-[9.5px] font-semibold text-muted">
+                {numberId(data.kpi.churn)} churn
+              </span>
+            </div>
+            <div className="mt-auto flex items-center justify-between pt-3">
+              <span className="text-[9.5px] text-muted">Butuh win-back</span>
+              <Link
+                to="/churn"
+                aria-label="Buka halaman churn"
+                className="grid h-8 w-8 place-items-center rounded-full bg-ink text-white transition hover:bg-forest"
+              >
+                <svg className="h-3.5 w-3.5" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2.2}>
+                  <path strokeLinecap="round" strokeLinejoin="round" d="M7 17 17 7M9 7h8v8" />
+                </svg>
+              </Link>
+            </div>
+          </div>
+
+          <div className="flex flex-col rounded-2xl border border-[#B9D98A] bg-gradient-to-br from-[#D5EE9D] to-[#C4E483] p-4">
+            <div className="flex items-center gap-2">
+              <span className="grid h-7 w-7 place-items-center rounded-lg bg-forestDeep/10 text-forestDeep">
+                <svg className="h-3.5 w-3.5" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={1.9}>
+                  <path strokeLinecap="round" strokeLinejoin="round" d="M12 3l2.1 4.9L19 9l-4.9 2.1L12 16l-2.1-4.9L5 9l4.9-1.1L12 3Z" />
+                </svg>
+              </span>
+              <p className="text-[9px] font-semibold uppercase tracking-[0.12em] text-[#3E5136]">
+                Rekomendasi siap kirim
+              </p>
+            </div>
+            <p className="num mt-3 font-display text-[30px] font-extrabold leading-none tracking-[-0.05em] text-forestDeep">
+              {ruleCount ?? "â€”"}
+            </p>
+            <p className="mt-2 text-[10px] leading-relaxed text-[#40563A]">
+              Aturan pesan untuk tiap segmen dan status churn.
+            </p>
+            <div className="mt-auto flex items-center justify-between pt-3">
+              <Link to="/recommendations" className="text-[10px] font-bold text-forestDeep">
+                Buka rekomendasi
+              </Link>
+              <Link
+                to="/recommendations"
+                aria-label="Buka rekomendasi"
+                className="grid h-8 w-8 place-items-center rounded-full bg-forestDeep text-lime transition hover:bg-forest"
+              >
+                <svg className="h-3.5 w-3.5" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2.2}>
+                  <path strokeLinecap="round" strokeLinejoin="round" d="m5 12 5 5L20 7" />
+                </svg>
+              </Link>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <div className="card mt-3 overflow-hidden">
+        <div className="flex flex-wrap items-center justify-between gap-2 px-4 py-3.5">
+          <div>
+            <h2 className="font-display text-[14px] font-bold text-ink">Prioritas win-back</h2>
+            <p className="mt-0.5 text-[10px] text-muted">
+              Pelanggan At Risk dengan belanja tertinggi
+            </p>
+          </div>
+          <Link
+            to="/customers?segment=At%20Risk"
+            className="rounded-lg border border-line bg-white/60 px-2.5 py-1.5 text-[10px] font-semibold text-forest transition hover:bg-white"
+          >
             Lihat semua
           </Link>
         </div>
-
         <div className="overflow-x-auto">
-          <table className="min-w-full divide-y divide-slate-200">
-            <thead className="bg-slate-50">
+          <table className="min-w-full">
+            <thead className="border-y border-line bg-[#F4F1E8]">
               <tr>
                 <th className="th">Pelanggan</th>
                 <th className="th">Segmen</th>
-                <th className="th">Hari sejak order</th>
-                <th className="th">Total belanja</th>
-                <th className="th">Estimasi CLV</th>
+                <th className="th text-right">Hari</th>
+                <th className="th text-right">Belanja</th>
+                <th className="th text-right">Estimasi CLV</th>
               </tr>
             </thead>
-            <tbody className="divide-y divide-slate-100">
+            <tbody className="divide-y divide-[#E7E3D7]">
               {data.topAtRisk.map((row) => (
-                <tr key={row.id} className="hover:bg-slate-50">
+                <tr key={row.id} className="group transition hover:bg-[#F4F1E8]">
                   <td className="td">
-                    <Link
-                      to={`/customers/${row.id}`}
-                      className="font-medium text-slate-900 hover:text-brand-600"
-                    >
-                      {row.name ?? row.externalId}
-                    </Link>
-                    <p className="text-xs text-slate-400">{row.externalId}</p>
+                    <div className="flex items-center gap-2.5">
+                      <Avatar name={row.name ?? row.externalId} />
+                      <div className="min-w-0">
+                        <Link
+                          to={`/customers/${row.id}`}
+                          className="block truncate font-semibold text-ink transition group-hover:text-forest"
+                        >
+                          {row.name ?? row.externalId}
+                        </Link>
+                        <p className="text-[10px] text-[#8A9289]">{row.externalId}</p>
+                      </div>
+                    </div>
                   </td>
                   <td className="td">
                     <SegmentBadge segment={row.segment} />
                   </td>
-                  <td className="td">{numberId(row.daysSinceLast)} hari</td>
-                  <td className="td">{rupiah(row.totalSpend)}</td>
-                  <td className="td">{rupiah(row.clvEstimate)}</td>
+                  <td className="td text-right">
+                    <span className="inline-flex rounded-full bg-[#F8E9DA] px-2 py-0.5 text-[10px] font-semibold text-[#A65A1F]">
+                      {numberId(row.daysSinceLast)} hari
+                    </span>
+                  </td>
+                  <td className="td num text-right font-medium">
+                    {compactRupiah(row.totalSpend)}
+                  </td>
+                  <td className="td num text-right text-muted">
+                    {compactRupiah(row.clvEstimate)}
+                  </td>
                 </tr>
               ))}
             </tbody>

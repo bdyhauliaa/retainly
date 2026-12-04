@@ -1,6 +1,7 @@
 import { Navigate, Outlet, Route, Routes } from "react-router-dom";
 import { Layout } from "./components/Layout";
 import { useAuth } from "./lib/auth";
+import { Churn } from "./pages/Churn";
 import { Clv } from "./pages/Clv";
 import { CustomerDetail } from "./pages/CustomerDetail";
 import { Customers } from "./pages/Customers";
@@ -10,13 +11,14 @@ import { Login } from "./pages/Login";
 import { Recommendations } from "./pages/Recommendations";
 import { Register } from "./pages/Register";
 import { Segments } from "./pages/Segments";
+import { Settings } from "./pages/Settings";
 
 function Protected() {
   const { ready, workspace } = useAuth();
 
   if (!ready) {
     return (
-      <div className="flex min-h-screen items-center justify-center text-sm text-slate-500">
+      <div className="flex min-h-screen items-center justify-center text-xs text-muted">
         Memuat workspace…
       </div>
     );
@@ -42,8 +44,10 @@ export function App() {
           <Route path="customers" element={<Customers />} />
           <Route path="customers/:id" element={<CustomerDetail />} />
           <Route path="segments" element={<Segments />} />
+          <Route path="churn" element={<Churn />} />
           <Route path="clv" element={<Clv />} />
           <Route path="recommendations" element={<Recommendations />} />
+          <Route path="settings" element={<Settings />} />
         </Route>
       </Route>
 
