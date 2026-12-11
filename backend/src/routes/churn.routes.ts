@@ -1,6 +1,6 @@
 import { Router } from "express";
 import { pool } from "../db/client";
-import { asyncHandler, requireAuth } from "../middleware";
+import { asyncHandler, getAuth, requireAuth } from "../middleware";
 import { notFound } from "../utils/http";
 
 export const churnRouter = Router();
@@ -20,7 +20,7 @@ const mapRiskCustomer = (row: Record<string, unknown>) => ({
 churnRouter.get(
   "/summary",
   asyncHandler(async (req, res) => {
-    const workspaceId = req.auth!.workspaceId;
+    const workspaceId = getAuth(req).workspaceId;
 
     const [workspace] = (
       await pool.query(

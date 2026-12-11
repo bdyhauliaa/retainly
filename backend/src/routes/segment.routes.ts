@@ -1,6 +1,6 @@
 import { Router } from "express";
 import { pool } from "../db/client";
-import { asyncHandler, requireAuth } from "../middleware";
+import { asyncHandler, getAuth, requireAuth } from "../middleware";
 import { buildRfmMatrix } from "../services/analytics/rfm";
 import {
   buildCohorts,
@@ -15,7 +15,7 @@ segmentRouter.use(requireAuth);
 segmentRouter.get(
   "/",
   asyncHandler(async (req, res) => {
-    const workspaceId = req.auth!.workspaceId;
+    const workspaceId = getAuth(req).workspaceId;
 
     const result = await pool.query(
       `select
@@ -60,7 +60,7 @@ segmentRouter.get(
 segmentRouter.get(
   "/rfm-matrix",
   asyncHandler(async (req, res) => {
-    const workspaceId = req.auth!.workspaceId;
+    const workspaceId = getAuth(req).workspaceId;
 
     const result = await pool.query(
       `select
@@ -92,7 +92,7 @@ segmentRouter.get(
 segmentRouter.get(
   "/retention",
   asyncHandler(async (req, res) => {
-    const workspaceId = req.auth!.workspaceId;
+    const workspaceId = getAuth(req).workspaceId;
     const { months } = retentionQuerySchema.parse(req.query);
 
     const customersResult = await pool.query(

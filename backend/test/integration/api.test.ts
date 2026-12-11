@@ -52,6 +52,27 @@ test("R6: alur API, settings, dan recompute", async () => {
     token = auth.token;
     assert.ok(auth.workspace?.id);
 
+    const wrongPassword = await fetch(`${base}/api/auth/login`, {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ email, password: "password-salah" }),
+    });
+    assert.equal(wrongPassword.status, 401);
+    const wrongPasswordBody: any = await wrongPassword.json();
+    assert.equal(wrongPasswordBody.error, "Email atau password salah");
+
+    const login = await fetch(`${base}/api/auth/login`, {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({
+        email: email.toUpperCase(),
+        password: "retainly123",
+      }),
+    });
+    assert.equal(login.status, 200);
+    const loginBody: any = await login.json();
+    assert.equal(loginBody.user.email, email);
+
     const malformed = await fetch(`${base}/api/auth/login`, {
       method: "POST",
       headers: { "Content-Type": "application/json" },

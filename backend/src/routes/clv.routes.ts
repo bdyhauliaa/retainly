@@ -1,6 +1,6 @@
 import { Router } from "express";
 import { pool } from "../db/client";
-import { asyncHandler, requireAuth } from "../middleware";
+import { asyncHandler, getAuth, requireAuth } from "../middleware";
 import { MIN_OBSERVATION_MONTHS } from "../services/analytics/clv";
 import { notFound } from "../utils/http";
 
@@ -20,7 +20,7 @@ const BUCKETS = [
 clvRouter.get(
   "/",
   asyncHandler(async (req, res) => {
-    const workspaceId = req.auth!.workspaceId;
+    const workspaceId = getAuth(req).workspaceId;
 
     const [workspace] = (
       await pool.query(

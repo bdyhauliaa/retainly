@@ -30,7 +30,10 @@ async function request<T>(path: string, options: RequestInit = {}): Promise<T> {
 
   const response = await fetch(`/api${path}`, { ...options, headers });
 
-  if (response.status === 401) {
+  // 401 dari login/register berarti kredensial salah, bukan sesi kedaluwarsa.
+  const isAuthEndpoint = path.startsWith("/auth/");
+
+  if (response.status === 401 && token && !isAuthEndpoint) {
     clearToken();
     if (!window.location.pathname.startsWith("/login")) {
       window.location.href = "/login";

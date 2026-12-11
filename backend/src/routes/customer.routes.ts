@@ -1,6 +1,6 @@
 import { Router } from "express";
 import { pool } from "../db/client";
-import { asyncHandler, requireAuth } from "../middleware";
+import { asyncHandler, getAuth, requireAuth } from "../middleware";
 import { notFound } from "../utils/http";
 import { paginationSchema, uuidSchema } from "../utils/validation";
 
@@ -32,7 +32,7 @@ const mapCustomer = (row: Record<string, unknown>) => ({
 customerRouter.get(
   "/",
   asyncHandler(async (req, res) => {
-    const workspaceId = req.auth!.workspaceId;
+    const workspaceId = getAuth(req).workspaceId;
     const {
       page,
       pageSize,
@@ -104,7 +104,7 @@ customerRouter.get(
 customerRouter.get(
   "/:id",
   asyncHandler(async (req, res) => {
-    const workspaceId = req.auth!.workspaceId;
+    const workspaceId = getAuth(req).workspaceId;
     const customerId = uuidSchema.parse(req.params.id);
 
     const customerResult = await pool.query(

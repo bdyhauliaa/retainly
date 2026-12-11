@@ -2,6 +2,7 @@ import type { ErrorRequestHandler, Request, RequestHandler } from "express";
 import jwt from "jsonwebtoken";
 import { ZodError } from "zod";
 import { env } from "../config/env";
+import type { AuthPayload } from "../types/auth";
 import { HttpError, unauthorized } from "../utils/http";
 
 export const asyncHandler =
@@ -37,6 +38,17 @@ export const requireAuth: RequestHandler = (
   } catch {
     next(unauthorized("Sesi sudah berakhir, silakan login ulang"));
   }
+};
+
+/**
+ * Mengambil data auth yang sudah dijamin oleh requireAuth.
+ * Menghindari non-null assertion di setiap handler route.
+ */
+export const getAuth = (req: Request): AuthPayload => {
+  if (!req.auth) {
+    throw unauthorized();
+  }
+  return req.auth;
 };
 
 const sendError = (

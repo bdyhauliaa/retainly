@@ -46,6 +46,12 @@ async function main() {
       .where(eq(workspaces.ownerId, existingUser.id))
       .limit(1);
 
+    if (!workspace) {
+      throw new Error(
+        `Akun ${DEMO_EMAIL} ada, tetapi workspace-nya tidak ditemukan.`
+      );
+    }
+
     workspaceId = workspace.id;
     console.log(`Akun demo sudah ada: ${DEMO_EMAIL}`);
   } else {
@@ -57,6 +63,10 @@ async function main() {
         .values({ email: DEMO_EMAIL, passwordHash })
         .returning({ id: users.id });
 
+      if (!user) {
+        throw new Error("Gagal membuat akun demo.");
+      }
+
       const [workspace] = await tx
         .insert(workspaces)
         .values({
@@ -65,6 +75,10 @@ async function main() {
           settings: DEFAULT_SETTINGS,
         })
         .returning({ id: workspaces.id });
+
+      if (!workspace) {
+        throw new Error("Gagal membuat workspace demo.");
+      }
 
       return workspace.id;
     });
@@ -75,12 +89,12 @@ async function main() {
 
   await ensureRecommendations(workspaceId);
 
-  const [{ count }] = (
+  const count = (
     await pool.query<{ count: string }>(
       "select count(*)::text as count from customers where workspace_id = $1",
       [workspaceId]
     )
-  ).rows;
+  ).rows[0]?.count ?? "0";
 
   if (Number(count) > 0) {
     console.log(`Workspace sudah berisi ${count} pelanggan. Impor data demo dilewati.`);

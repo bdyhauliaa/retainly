@@ -3,7 +3,7 @@ import { eq } from "drizzle-orm";
 import { pool } from "../db/client";
 import { db } from "../db/client";
 import { recommendations } from "../db/schema";
-import { asyncHandler, requireAuth } from "../middleware";
+import { asyncHandler, getAuth, requireAuth } from "../middleware";
 import {
   CHURN_RECOMMENDATIONS,
   recommendationForCustomer,
@@ -23,7 +23,7 @@ const SEGMENT_SET = new Set<string>(SEGMENT_VALUES);
 recommendationRouter.get(
   "/",
   asyncHandler(async (req, res) => {
-    const workspaceId = req.auth!.workspaceId;
+    const workspaceId = getAuth(req).workspaceId;
     const rows = await db
       .select()
       .from(recommendations)
@@ -88,7 +88,7 @@ recommendationRouter.get(
 recommendationRouter.get(
   "/export",
   asyncHandler(async (req, res) => {
-    const workspaceId = req.auth!.workspaceId;
+    const workspaceId = getAuth(req).workspaceId;
     const segment = String(req.query.segment ?? "").trim();
 
     if (!segment) {

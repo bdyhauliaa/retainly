@@ -1,6 +1,6 @@
 import { Router } from "express";
 import { pool } from "../db/client";
-import { asyncHandler, requireAuth } from "../middleware";
+import { asyncHandler, getAuth, requireAuth } from "../middleware";
 
 export const dashboardRouter = Router();
 
@@ -9,7 +9,7 @@ dashboardRouter.use(requireAuth);
 dashboardRouter.get(
   "/summary",
   asyncHandler(async (req, res) => {
-    const workspaceId = req.auth!.workspaceId;
+    const workspaceId = getAuth(req).workspaceId;
 
     const kpiResult = await pool.query(
       `select
