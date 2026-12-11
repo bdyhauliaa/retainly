@@ -151,6 +151,8 @@ Catatan:
 | GET | `/api/uploads` | Riwayat upload (20 terakhir) |
 | GET | `/api/uploads/:id` | Detail satu upload |
 
+Response dashboard juga menyertakan `kpi.repeaters` dan `churnStatus` (`active`, `atRisk`, `churn`) untuk 6 KPI + 3 grafik frontend.
+
 Query pelanggan:
 
 - `q` — cari nama atau external ID, maksimal 100 karakter.
@@ -170,6 +172,12 @@ Query pelanggan:
 | GET | `/api/clv` | Distribusi, top CLV, asumsi |
 | GET | `/api/recommendations` | Aturan segmen + aturan churn |
 | GET | `/api/recommendations/export?segment=At%20Risk` | CSV kontak + pesan |
+
+### Filter analitik
+
+- `/api/segments`, `/api/segments/rfm-matrix`, `/api/segments/retention`, dan `/api/clv` menerima `?segment=Champions&status=at-risk`.
+- `/api/churn/summary` menerima `?segment=Champions`.
+- Filter diterapkan ke query agregat, sehingga angka pada tabel/chart ikut berubah.
 
 ### Churn summary
 
