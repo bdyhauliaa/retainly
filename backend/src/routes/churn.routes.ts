@@ -2,6 +2,7 @@ import { Router } from "express";
 import { pool } from "../db/client";
 import { asyncHandler, requireAuth } from "../middleware";
 import { notFound } from "../utils/http";
+import { SEGMENT_VALUES } from "../utils/validation";
 
 export const churnRouter = Router();
 
@@ -39,12 +40,22 @@ churnRouter.get(
         ? rawMultiplier
         : 2;
 
+    const segment =
+      typeof req.query.segment === "string" ? req.query.segment.trim() : "";
+    const segmentFilter = (SEGMENT_VALUES as readonly string[]).includes(segment)
+      ? segment
+      : null;
+    const filterSql = segmentFilter ? " and segment = $2" : "";
+    const filterParams = segmentFilter
+      ? [workspaceId, segmentFilter]
+      : [workspaceId];
+
     const countsResult = await pool.query(
       `select churn_status, count(*)::int as customers
        from customers
-       where workspace_id = $1
+       where workspace_id = $1${filterSql}
        group by churn_status`,
-      [workspaceId]
+      filterParams
     );
 
     const countByStatus = new Map<string, number>(
@@ -66,10 +77,14 @@ churnRouter.get(
            total_spend::float8 as total_spend,
            clv_estimate::float8 as clv_estimate
          from customers
-         where workspace_id = $1 and churn_status = $2
+         where workspace_id = $1 and churn_status = $2${
+           segmentFilter ? " and segment = $3" : ""
+         }
          order by total_spend desc
          limit 5`,
-        [workspaceId, status]
+        segmentFilter
+          ? [workspaceId, status, segmentFilter]
+          : [workspaceId, status]
       );
 
     const [atRiskResult, churnResult] = await Promise.all([
