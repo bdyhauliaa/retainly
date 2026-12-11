@@ -248,7 +248,7 @@ export function Dashboard() {
         </Link>
       </div>
 
-      <div className="mt-4 grid gap-3 sm:grid-cols-3">
+      <div className="mt-4 grid gap-3 lg:grid-cols-3">
         <Link
           to="/segments"
           title="Buka Segmentasi & CLV"
@@ -260,10 +260,10 @@ export function Dashboard() {
           <p className="text-[9px] font-semibold uppercase tracking-[0.1em] text-[#2F6B47]">
             Insight segmen
           </p>
-          <p className="mt-2 text-[11.5px] font-medium leading-relaxed text-ink">
-            <b>Champions</b> mencakup{" "}
+          <p className="mt-2 text-[11px] font-medium leading-snug text-ink whitespace-nowrap">
+            <b>Champions</b>:{" "}
             <b>{percent((championsSegment?.customers ?? 0) / Math.max(1, totalCustomers))}</b>{" "}
-            pelanggan tetapi menyumbang{" "}
+            pelanggan,{" "}
             <b>
               {percent(
                 data.kpi.revenue > 0
@@ -286,10 +286,9 @@ export function Dashboard() {
           <p className="text-[9px] font-semibold uppercase tracking-[0.1em] text-[#A65A1F]">
             Risiko pendapatan
           </p>
-          <p className="mt-2 text-[11.5px] font-medium leading-relaxed text-ink">
-            Segmen <b>At Risk</b> membawa{" "}
-            <b>{compactRupiah(atRiskSegment?.revenue ?? 0)}</b> (
-            {percent(atRiskRevenueShare)}) pendapatan yang perlu dipertahankan.
+          <p className="mt-2 text-[11px] font-medium leading-snug text-ink whitespace-nowrap">
+            <b>At Risk</b>: <b>{compactRupiah(atRiskSegment?.revenue ?? 0)}</b> (
+            {percent(atRiskRevenueShare)}) pendapatan berisiko.
           </p>
         </Link>
 
@@ -304,10 +303,10 @@ export function Dashboard() {
           <p className="text-[9px] font-semibold uppercase tracking-[0.1em] text-slateblue">
             Pelanggan baru
           </p>
-          <p className="mt-2 text-[11.5px] font-medium leading-relaxed text-ink">
+          <p className="mt-2 text-[11px] font-medium leading-snug text-ink whitespace-nowrap">
             <b>{numberId(newSegment?.customers ?? 0)}</b> pelanggan baru (
-            {percent((newSegment?.customers ?? 0) / Math.max(1, totalCustomers))} dari
-            total) siap didorong ke order kedua.
+            {percent((newSegment?.customers ?? 0) / Math.max(1, totalCustomers))}) siap
+            order kedua.
           </p>
         </Link>
       </div>
