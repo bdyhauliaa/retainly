@@ -4,6 +4,9 @@ import {
   Area,
   AreaChart,
   CartesianGrid,
+  Cell,
+  Pie,
+  PieChart,
   ResponsiveContainer,
   Tooltip,
   XAxis,
@@ -141,6 +144,31 @@ export function Dashboard() {
     revenue: row.revenue,
   }));
   const totalCustomers = data.kpi.customers;
+  const segmentDonut = data.segmentDistribution.map((row) => ({
+    name: row.segment,
+    value: row.customers,
+    color: SEGMENT_COLORS[row.segment] ?? "#8A9289",
+  }));
+  const churnDonut = [
+    { name: "Aktif", value: data.churnStatus.active, color: "#3C7A54" },
+    { name: "Berisiko", value: data.churnStatus.atRisk, color: "#D9772F" },
+    { name: "Churn", value: data.churnStatus.churn, color: "#B42318" },
+  ];
+  const churnTotal =
+    data.churnStatus.active + data.churnStatus.atRisk + data.churnStatus.churn || 1;
+  const championsSegment = data.segmentDistribution.find(
+    (row) => row.segment === "Champions"
+  );
+  const atRiskSegment = data.segmentDistribution.find(
+    (row) => row.segment === "At Risk"
+  );
+  const newSegment = data.segmentDistribution.find(
+    (row) => row.segment === "New"
+  );
+  const atRiskRevenueShare =
+    data.kpi.revenue > 0
+      ? (atRiskSegment?.revenue ?? 0) / data.kpi.revenue
+      : 0;
 
   return (
     <>
@@ -163,7 +191,7 @@ export function Dashboard() {
         </div>
       </div>
 
-      <div className="mt-4 grid grid-cols-2 gap-3 lg:grid-cols-4">
+      <div className="mt-4 grid grid-cols-2 gap-3 lg:grid-cols-3 xl:grid-cols-6">
         <Stat
           label="Pelanggan"
           value={numberId(data.kpi.customers)}
@@ -172,7 +200,12 @@ export function Dashboard() {
         <Stat
           label="Pendapatan"
           value={compactRupiah(data.kpi.revenue)}
-          hint={`CLV rata-rata ${compactRupiah(data.kpi.avgClv)}`}
+          hint="Total belanja pelanggan"
+        />
+        <Stat
+          label="Repeat rate"
+          value={percent(data.kpi.repeatRate)}
+          hint={`${numberId(data.kpi.repeaters)} pelanggan repeat`}
         />
         <Stat
           label="Berisiko churn"
@@ -183,6 +216,11 @@ export function Dashboard() {
           label="Churn"
           value={numberId(data.kpi.churn)}
           hint={`${percent(data.kpi.churn / totalCustomers)} sudah berhenti`}
+        />
+        <Stat
+          label="Rata-rata CLV"
+          value={compactRupiah(data.kpi.avgClv)}
+          hint="Estimasi per pelanggan"
         />
       </div>
 
@@ -210,6 +248,69 @@ export function Dashboard() {
         </Link>
       </div>
 
+      <div className="mt-4 grid gap-3 lg:grid-cols-3">
+        <Link
+          to="/segments"
+          title="Buka Segmentasi & CLV"
+          className="group relative flex h-full flex-col items-center justify-center rounded-2xl border border-[#C9DFBE] bg-[#E7F0DF] px-4 py-4 text-center font-poppins transition hover:-translate-y-0.5 hover:shadow-lift"
+        >
+          <span aria-hidden="true" className="absolute right-3 top-3 text-[10px] text-[#2F6B47] opacity-0 transition group-hover:opacity-100">
+            ↗
+          </span>
+          <p className="text-[9px] font-semibold uppercase tracking-[0.1em] text-[#2F6B47]">
+            Insight segmen
+          </p>
+          <p className="mt-2 text-[11px] font-medium leading-snug text-ink whitespace-nowrap">
+            <b>Champions</b>:{" "}
+            <b>{percent((championsSegment?.customers ?? 0) / Math.max(1, totalCustomers))}</b>{" "}
+            pelanggan,{" "}
+            <b>
+              {percent(
+                data.kpi.revenue > 0
+                  ? (championsSegment?.revenue ?? 0) / data.kpi.revenue
+                  : 0
+              )}
+            </b>{" "}
+            pendapatan.
+          </p>
+        </Link>
+
+        <Link
+          to="/customers?status=at-risk"
+          title="Buka pelanggan berisiko"
+          className="group relative flex h-full flex-col items-center justify-center rounded-2xl border border-[#EAD3BE] bg-[#F8E9DA] px-4 py-4 text-center font-poppins transition hover:-translate-y-0.5 hover:shadow-lift"
+        >
+          <span aria-hidden="true" className="absolute right-3 top-3 text-[10px] text-[#A65A1F] opacity-0 transition group-hover:opacity-100">
+            ↗
+          </span>
+          <p className="text-[9px] font-semibold uppercase tracking-[0.1em] text-[#A65A1F]">
+            Risiko pendapatan
+          </p>
+          <p className="mt-2 text-[11px] font-medium leading-snug text-ink whitespace-nowrap">
+            <b>At Risk</b>: <b>{compactRupiah(atRiskSegment?.revenue ?? 0)}</b> (
+            {percent(atRiskRevenueShare)}) pendapatan berisiko.
+          </p>
+        </Link>
+
+        <Link
+          to="/customers?segment=New"
+          title="Buka pelanggan baru"
+          className="group relative flex h-full flex-col items-center justify-center rounded-2xl border border-[#CFE0F0] bg-[#EAF0E4] px-4 py-4 text-center font-poppins transition hover:-translate-y-0.5 hover:shadow-lift"
+        >
+          <span aria-hidden="true" className="absolute right-3 top-3 text-[10px] text-slateblue opacity-0 transition group-hover:opacity-100">
+            ↗
+          </span>
+          <p className="text-[9px] font-semibold uppercase tracking-[0.1em] text-slateblue">
+            Pelanggan baru
+          </p>
+          <p className="mt-2 text-[11px] font-medium leading-snug text-ink whitespace-nowrap">
+            <b>{numberId(newSegment?.customers ?? 0)}</b> pelanggan baru (
+            {percent((newSegment?.customers ?? 0) / Math.max(1, totalCustomers))}) siap
+            order kedua.
+          </p>
+        </Link>
+      </div>
+
       <div className="mt-4 grid gap-3 lg:grid-cols-[1.6fr_1fr]">
         <div className="relative overflow-hidden rounded-2xl bg-gradient-to-br from-[#121D16] to-[#0C1410] p-4 text-[#F7F5EE] shadow-lift sm:p-5">
           <div className="pointer-events-none absolute -right-16 -top-20 h-56 w-56 rounded-full bg-lime/15 blur-3xl" />
@@ -224,8 +325,8 @@ export function Dashboard() {
             </div>
             <div className="flex gap-1.5">
               <Link
-                to="/clv"
-                aria-label="Lihat nilai pelanggan"
+                to="/segments"
+                aria-label="Lihat segmentasi dan CLV"
                 className="grid h-8 w-8 place-items-center rounded-full border border-white/20 text-white/80 transition hover:bg-white/10 hover:text-white"
               >
                 <svg className="h-3.5 w-3.5" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2}>
@@ -390,6 +491,140 @@ export function Dashboard() {
                   <path strokeLinecap="round" strokeLinejoin="round" d="m5 12 5 5L20 7" />
                 </svg>
               </Link>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <div className="mt-3 grid gap-3 lg:grid-cols-2">
+        <div className="card p-4">
+          <div className="flex items-start justify-between gap-2">
+            <div>
+              <h2 className="font-display text-[14px] font-bold text-ink">Komposisi segmen</h2>
+              <p className="mt-0.5 text-[10px] text-muted">
+                Distribusi pelanggan per segmen
+              </p>
+            </div>
+            <span className="rounded-full bg-soft px-2.5 py-1 text-[10px] font-semibold text-muted">
+              {numberId(totalCustomers)} pelanggan
+            </span>
+          </div>
+
+          <div className="mt-2 grid items-center gap-3 sm:grid-cols-[170px_1fr]">
+            <div className="relative mx-auto h-[170px] w-[170px]">
+              <ResponsiveContainer width="100%" height="100%">
+                <PieChart>
+                  <Pie
+                    data={segmentDonut}
+                    dataKey="value"
+                    nameKey="name"
+                    innerRadius={51}
+                    outerRadius={76}
+                    paddingAngle={2}
+                    stroke="none"
+                  >
+                    {segmentDonut.map((entry) => (
+                      <Cell key={entry.name} fill={entry.color} />
+                    ))}
+                  </Pie>
+                  <Tooltip
+                    formatter={(value, name) => [
+                      `${numberId(Number(value))} pelanggan`,
+                      String(name),
+                    ]}
+                    contentStyle={{ fontSize: 11, borderRadius: 10, border: "1px solid #DCD7CA" }}
+                  />
+                </PieChart>
+              </ResponsiveContainer>
+              <div className="pointer-events-none absolute inset-0 flex flex-col items-center justify-center">
+                <span className="num font-display text-[22px] font-extrabold leading-none text-ink">
+                  {numberId(totalCustomers)}
+                </span>
+                <span className="mt-1 text-[8.5px] uppercase tracking-[0.1em] text-muted">
+                  pelanggan
+                </span>
+              </div>
+            </div>
+
+            <div className="space-y-2">
+              {segmentDonut.map((entry) => (
+                <div key={entry.name} className="flex items-center gap-2">
+                  <span className="h-2 w-2 rounded-full" style={{ background: entry.color }} />
+                  <span className="text-[10.5px] text-[#4F5A51]">{entry.name}</span>
+                  <span className="num ml-auto text-[10.5px] font-semibold text-ink">
+                    {numberId(entry.value)}
+                  </span>
+                  <span className="num w-10 text-right text-[9.5px] text-muted">
+                    {percent(totalCustomers > 0 ? entry.value / totalCustomers : 0)}
+                  </span>
+                </div>
+              ))}
+            </div>
+          </div>
+        </div>
+
+        <div className="card p-4">
+          <div className="flex items-start justify-between gap-2">
+            <div>
+              <h2 className="font-display text-[14px] font-bold text-ink">Status churn</h2>
+              <p className="mt-0.5 text-[10px] text-muted">
+                Sebaran status pelanggan saat ini
+              </p>
+            </div>
+            <span className="rounded-full bg-[#F8E9DA] px-2.5 py-1 text-[10px] font-semibold text-[#A65A1F]">
+              {percent(data.kpi.churn / Math.max(1, totalCustomers))} churn
+            </span>
+          </div>
+
+          <div className="mt-2 grid items-center gap-3 sm:grid-cols-[170px_1fr]">
+            <div className="relative mx-auto h-[170px] w-[170px]">
+              <ResponsiveContainer width="100%" height="100%">
+                <PieChart>
+                  <Pie
+                    data={churnDonut}
+                    dataKey="value"
+                    nameKey="name"
+                    innerRadius={51}
+                    outerRadius={76}
+                    paddingAngle={2}
+                    stroke="none"
+                  >
+                    {churnDonut.map((entry) => (
+                      <Cell key={entry.name} fill={entry.color} />
+                    ))}
+                  </Pie>
+                  <Tooltip
+                    formatter={(value, name) => [
+                      `${numberId(Number(value))} pelanggan`,
+                      String(name),
+                    ]}
+                    contentStyle={{ fontSize: 11, borderRadius: 10, border: "1px solid #DCD7CA" }}
+                  />
+                </PieChart>
+              </ResponsiveContainer>
+              <div className="pointer-events-none absolute inset-0 flex flex-col items-center justify-center">
+                <span className="num font-display text-[22px] font-extrabold leading-none text-ink">
+                  {numberId(churnTotal)}
+                </span>
+                <span className="mt-1 text-[8.5px] uppercase tracking-[0.1em] text-muted">
+                  pelanggan
+                </span>
+              </div>
+            </div>
+
+            <div className="space-y-2">
+              {churnDonut.map((entry) => (
+                <div key={entry.name} className="flex items-center gap-2">
+                  <span className="h-2 w-2 rounded-full" style={{ background: entry.color }} />
+                  <span className="text-[10.5px] text-[#4F5A51]">{entry.name}</span>
+                  <span className="num ml-auto text-[10.5px] font-semibold text-ink">
+                    {numberId(entry.value)}
+                  </span>
+                  <span className="num w-10 text-right text-[9.5px] text-muted">
+                    {percent(entry.value / churnTotal)}
+                  </span>
+                </div>
+              ))}
             </div>
           </div>
         </div>

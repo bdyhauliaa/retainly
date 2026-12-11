@@ -6,13 +6,12 @@ type NavItem = { to: string; label: string; icon: string };
 
 const PRIMARY: NavItem[] = [
   { to: "/", label: "Ringkasan", icon: "M3 12h4l3 7 4-14 3 7h4" },
-  { to: "/segments", label: "Segmentasi", icon: "M4 4h7v7H4zM13 4h7v7h-7zM4 13h7v7H4zM13 13h7v7h-7z" },
+  { to: "/segments", label: "Segmentasi & CLV", icon: "M4 4h7v7H4zM13 4h7v7h-7zM4 13h7v7H4zM13 13h7v7h-7z" },
   {
     to: "/churn",
     label: "Churn",
     icon: "M12 9v4m0 4h.01M10.3 3.9 2.4 17.4A2 2 0 0 0 4.1 20h15.8a2 2 0 0 0 1.7-2.6L13.7 3.9a2 2 0 0 0-3.4 0Z",
   },
-  { to: "/clv", label: "CLV", icon: "M4 19V9m5 10V5m5 14v-7m5 7V3" },
   {
     to: "/customers",
     label: "Pelanggan",

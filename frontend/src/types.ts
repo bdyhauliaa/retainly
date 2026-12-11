@@ -17,6 +17,7 @@ export interface AuthResponse {
 export interface DashboardSummary {
   kpi: {
     customers: number;
+    repeaters: number;
     repeatRate: number;
     revenue: number;
     atRisk: number;
@@ -24,6 +25,7 @@ export interface DashboardSummary {
     avgClv: number;
     avgOrders: number;
   };
+  churnStatus: { active: number; atRisk: number; churn: number };
   revenueByMonth: { month: string; revenue: number; orders: number }[];
   segmentDistribution: {
     segment: string;

@@ -7,11 +7,102 @@ import type { ImportSummary } from "../types";
 
 type ResultTab = "summary" | "errors" | "warnings";
 
+type CsvPreview = {
+  headers: string[];
+  rows: string[][];
+};
+
+type MappingField =
+  | "order_id"
+  | "order_date"
+  | "customer_id"
+  | "total"
+  | "customer_name"
+  | "phone"
+  | "product"
+  | "channel"
+  | "status";
+
+const REQUIRED_FIELDS: MappingField[] = [
+  "order_id",
+  "order_date",
+  "customer_id",
+  "total",
+];
+
+const OPTIONAL_FIELDS: MappingField[] = [
+  "customer_name",
+  "phone",
+  "product",
+  "channel",
+  "status",
+];
+
+const FIELD_LABELS: Record<MappingField, string> = {
+  order_id: "Order ID",
+  order_date: "Tanggal order",
+  customer_id: "ID pelanggan",
+  total: "Total belanja",
+  customer_name: "Nama pelanggan",
+  phone: "Nomor WhatsApp",
+  product: "Produk",
+  channel: "Kanal",
+  status: "Status order",
+};
+
+const FIELD_ALIASES: Record<MappingField, string[]> = {
+  order_id: ["order_id", "orderid", "id_order", "id_pesanan", "invoice", "invoice_id", "no_order"],
+  order_date: ["order_date", "tanggal", "tanggal_order", "date", "tgl", "tgl_order"],
+  customer_id: ["customer_id", "customerid", "id_customer", "id_pelanggan", "pelanggan_id"],
+  total: ["total", "total_amount", "nominal", "amount", "grand_total", "total_belanja"],
+  customer_name: ["customer_name", "nama", "nama_pelanggan", "name"],
+  phone: ["phone", "no_whatsapp", "whatsapp", "telepon", "no_hp", "hp"],
+  product: ["product", "produk", "item", "nama_produk"],
+  channel: ["channel", "kanal", "sumber", "marketplace"],
+  status: ["status", "status_order", "order_status"],
+};
+
 const STEPS = [
-  { title: "Unggah", description: "Pilih file CSV" },
-  { title: "Proses", description: "Bersihkan & hitung" },
+  { title: "Pilih file", description: "Unggah CSV" },
+  { title: "Pemetaan", description: "Cocokkan kolom" },
   { title: "Hasil", description: "Tinjau ringkasan" },
 ];
+
+const parseCsvLine = (line: string): string[] => {
+  const result: string[] = [];
+  let current = "";
+  let quoted = false;
+
+  for (let index = 0; index < line.length; index += 1) {
+    const char = line[index];
+
+    if (char === '"') {
+      if (quoted && line[index + 1] === '"') {
+        current += '"';
+        index += 1;
+      } else {
+        quoted = !quoted;
+      }
+      continue;
+    }
+
+    if (char === "," && !quoted) {
+      result.push(current.trim());
+      current = "";
+      continue;
+    }
+
+    current += char;
+  }
+
+  result.push(current.trim());
+  return result;
+};
+
+const stripBom = (value: string) => value.replace(/^\uFEFF/, "").trim();
+
+const escapeCsv = (value: string) =>
+  /[",\n\r]/.test(value) ? `"${value.replace(/"/g, '""')}"` : value;
 
 function IssueList({
   items,
@@ -93,12 +184,56 @@ export function Import() {
   const [error, setError] = useState<string | null>(null);
   const [summary, setSummary] = useState<ImportSummary | null>(null);
   const [resultTab, setResultTab] = useState<ResultTab>("summary");
+  const [preview, setPreview] = useState<CsvPreview | null>(null);
+  const [mapping, setMapping] = useState<Partial<Record<MappingField, string>>>({});
+
+  const autoMap = (headers: string[]) => {
+    const next: Partial<Record<MappingField, string>> = {};
+    const normalized = headers.map((header) =>
+      header.trim().toLowerCase().replace(/\s+/g, "_")
+    );
+
+    (Object.keys(FIELD_ALIASES) as MappingField[]).forEach((field) => {
+      const found = headers.find((header, index) => {
+        const key = normalized[index];
+        return key === field || FIELD_ALIASES[field].includes(key);
+      });
+      if (found) next[field] = found;
+    });
+
+    setMapping(next);
+  };
+
+  const readPreview = async (next: File) => {
+    try {
+      const text = await next.slice(0, 64 * 1024).text();
+      const lines = text
+        .split(/\r?\n/)
+        .filter((line) => line.trim().length > 0)
+        .slice(0, 6);
+
+      if (lines.length === 0) {
+        setError("File CSV kosong atau tidak bisa dibaca.");
+        return;
+      }
+
+      const headers = parseCsvLine(lines[0]).map(stripBom);
+      const rows = lines.slice(1).map(parseCsvLine);
+      setPreview({ headers, rows });
+      autoMap(headers);
+    } catch {
+      setError("Gagal membaca preview CSV.");
+    }
+  };
 
   const pickFile = (next: File | null) => {
     setError(null);
     setSummary(null);
     setFile(next);
+    setPreview(null);
+    setMapping({});
     setResultTab("summary");
+    if (next) void readPreview(next);
   };
 
   const handleDrop = (event: DragEvent<HTMLLabelElement>) => {
@@ -108,17 +243,54 @@ export function Import() {
     if (dropped) pickFile(dropped);
   };
 
+  const selectedHeaders = Object.values(mapping).filter(Boolean) as string[];
+  const duplicateMapping =
+    new Set(selectedHeaders).size !== selectedHeaders.length;
+  const mappingComplete =
+    !preview ||
+    (REQUIRED_FIELDS.every((field) => Boolean(mapping[field])) &&
+      !duplicateMapping);
+
+  const buildMappedFile = async (): Promise<File> => {
+    if (!file || !preview) return file as File;
+
+    const text = await file.text();
+    const newlineIndex = text.search(/\r?\n/);
+    const headerLine = newlineIndex === -1 ? text : text.slice(0, newlineIndex);
+    const rest = newlineIndex === -1 ? "" : text.slice(newlineIndex);
+    const originalHeaders = parseCsvLine(headerLine).map(stripBom);
+    const canonicalByHeader = new Map<string, string>();
+
+    (Object.keys(mapping) as MappingField[]).forEach((field) => {
+      const header = mapping[field];
+      if (header) canonicalByHeader.set(header, field);
+    });
+
+    const mappedHeaders = originalHeaders.map(
+      (header) => canonicalByHeader.get(header) ?? header
+    );
+    const newHeader = mappedHeaders.map(escapeCsv).join(",");
+
+    return new File([newHeader + rest], file.name, { type: "text/csv" });
+  };
+
   const handleUpload = async () => {
     if (!file) return;
+    if (!mappingComplete) {
+      setError("Lengkapi pemetaan kolom wajib sebelum memproses.");
+      return;
+    }
     setLoading(true);
     setError(null);
 
     try {
       const form = new FormData();
-      form.append("file", file);
+      form.append("file", await buildMappedFile());
       const result = await api.upload<ImportSummary>("/uploads", form);
       setSummary(result);
       setFile(null);
+      setPreview(null);
+      setMapping({});
       if (inputRef.current) inputRef.current.value = "";
       setResultTab(
         result.errorTotal > 0 ? "errors" : result.warningTotal > 0 ? "warnings" : "summary"
@@ -138,7 +310,7 @@ export function Import() {
     }
   }, []);
 
-  const currentStep = summary ? 2 : loading ? 1 : 0;
+  const currentStep = summary ? 2 : file ? 1 : 0;
 
   return (
     <>
@@ -234,7 +406,7 @@ export function Import() {
               type="button"
               className="btn-primary"
               onClick={handleUpload}
-              disabled={!file || loading}
+              disabled={!file || loading || !mappingComplete}
             >
               {loading ? "Memproses…" : "Unggah dan proses"}
             </button>
@@ -248,54 +420,188 @@ export function Import() {
                 Batalkan
               </button>
             ) : null}
-            <span className="ml-auto text-[10px] text-muted">
-              Data lama akan diganti oleh berkas baru.
-            </span>
+            {file && !mappingComplete ? (
+              <span className="text-[10px] font-medium text-[#B42318]">
+                Lengkapi pemetaan kolom wajib.
+              </span>
+            ) : (
+              <span className="ml-auto text-[10px] text-muted">
+                Data lama akan diganti oleh berkas baru.
+              </span>
+            )}
           </div>
         </div>
 
         <div className="card p-5">
-          <h2 className="font-display text-[14px] font-bold text-ink">Format file</h2>
-          <p className="mt-1 text-[10.5px] leading-relaxed text-muted">
-            Gunakan header kolom berikut. Nama kolom tambahan akan diabaikan.
-          </p>
+          {preview ? (
+            <>
+              <div className="flex items-start justify-between gap-2">
+                <div>
+                  <h2 className="font-display text-[14px] font-bold text-ink">
+                    Pemetaan kolom
+                  </h2>
+                  <p className="mt-1 text-[10.5px] leading-relaxed text-muted">
+                    Cocokkan header CSV ke kolom Retainly. Kolom yang tidak dipakai
+                    akan diabaikan.
+                  </p>
+                </div>
+                <span
+                  className={`rounded-full px-2.5 py-1 text-[10px] font-semibold ${
+                    mappingComplete
+                      ? "bg-[#E7F0DF] text-[#2F6B47]"
+                      : "bg-[#F7E3E1] text-[#B42318]"
+                  }`}
+                >
+                  {mappingComplete ? "Lengkap" : "Belum lengkap"}
+                </span>
+              </div>
 
-          <h3 className="mt-4 text-[9.5px] font-semibold uppercase tracking-[0.08em] text-muted">
-            Wajib
-          </h3>
-          <div className="mt-2 flex flex-wrap gap-1.5">
-            {["order_id", "order_date", "customer_id", "total"].map((column) => (
-              <span
-                key={column}
-                className="rounded-full bg-[#F8E9DA] px-2.5 py-1 text-[10px] font-semibold text-[#A65A1F]"
-              >
-                {column}
-              </span>
-            ))}
-          </div>
+              <div className="mt-4 grid gap-3 sm:grid-cols-2">
+                {REQUIRED_FIELDS.map((field) => (
+                  <div key={field}>
+                    <label className="label" htmlFor={`map-${field}`}>
+                      {FIELD_LABELS[field]} *
+                    </label>
+                    <select
+                      id={`map-${field}`}
+                      className="input"
+                      value={mapping[field] ?? ""}
+                      onChange={(event) =>
+                        setMapping((current) => ({
+                          ...current,
+                          [field]: event.target.value,
+                        }))
+                      }
+                    >
+                      <option value="">Pilih kolom…</option>
+                      {preview.headers.map((header) => (
+                        <option key={header} value={header}>
+                          {header}
+                        </option>
+                      ))}
+                    </select>
+                  </div>
+                ))}
+              </div>
 
-          <h3 className="mt-4 text-[9.5px] font-semibold uppercase tracking-[0.08em] text-muted">
-            Opsional
-          </h3>
-          <div className="mt-2 flex flex-wrap gap-1.5">
-            {["customer_name", "phone", "product", "channel", "status"].map((column) => (
-              <span
-                key={column}
-                className="rounded-full bg-[#E7E6DE] px-2.5 py-1 text-[10px] font-medium text-[#58645A]"
-              >
-                {column}
-              </span>
-            ))}
-          </div>
+              <details className="mt-3">
+                <summary className="cursor-pointer text-[10.5px] font-semibold text-muted">
+                  Kolom opsional
+                </summary>
+                <div className="mt-2 grid gap-3 sm:grid-cols-2">
+                  {OPTIONAL_FIELDS.map((field) => (
+                    <div key={field}>
+                      <label className="label" htmlFor={`map-${field}`}>
+                        {FIELD_LABELS[field]}
+                      </label>
+                      <select
+                        id={`map-${field}`}
+                        className="input"
+                        value={mapping[field] ?? ""}
+                        onChange={(event) =>
+                          setMapping((current) => ({
+                            ...current,
+                            [field]: event.target.value,
+                          }))
+                        }
+                      >
+                        <option value="">Tidak dipakai</option>
+                        {preview.headers.map((header) => (
+                          <option key={header} value={header}>
+                            {header}
+                          </option>
+                        ))}
+                      </select>
+                    </div>
+                  ))}
+                </div>
+              </details>
 
-          <div className="mt-5 rounded-xl border border-line bg-[#F4F1E8] p-3.5">
-            <p className="text-[10px] font-semibold text-ink">Tips</p>
-            <p className="mt-1 text-[10px] leading-relaxed text-muted">
-              Tanggal menerima format YYYY-MM-DD atau DD/MM/YYYY. Nominal boleh berupa
-              angka dengan pemisah ribuan dan awalan Rp. Baris tidak valid akan
-              dilaporkan, baris valid tetap diproses.
-            </p>
-          </div>
+              {duplicateMapping ? (
+                <p className="mt-3 text-[10px] font-medium text-[#B42318]">
+                  Satu kolom CSV dipakai untuk lebih dari satu field. Pilih kolom
+                  yang berbeda.
+                </p>
+              ) : null}
+
+              <div className="mt-4">
+                <p className="text-[9.5px] font-semibold uppercase tracking-[0.08em] text-muted">
+                  Preview 5 baris
+                </p>
+                <div className="mt-2 max-h-48 overflow-auto rounded-xl border border-line">
+                  <table className="min-w-full text-[9.5px]">
+                    <thead className="sticky top-0 bg-[#F4F1E8]">
+                      <tr>
+                        {preview.headers.map((header) => (
+                          <th key={header} className="th whitespace-nowrap py-2">
+                            {header}
+                          </th>
+                        ))}
+                      </tr>
+                    </thead>
+                    <tbody className="divide-y divide-[#E7E3D7]">
+                      {preview.rows.map((row, rowIndex) => (
+                        <tr key={rowIndex}>
+                          {preview.headers.map((_, cellIndex) => (
+                            <td
+                              key={cellIndex}
+                              className="whitespace-nowrap px-3 py-1.5 text-[10px]"
+                            >
+                              {row[cellIndex] ?? ""}
+                            </td>
+                          ))}
+                        </tr>
+                      ))}
+                    </tbody>
+                  </table>
+                </div>
+              </div>
+            </>
+          ) : (
+            <>
+              <h2 className="font-display text-[14px] font-bold text-ink">Format file</h2>
+              <p className="mt-1 text-[10.5px] leading-relaxed text-muted">
+                Gunakan header kolom berikut. Nama kolom tambahan akan diabaikan.
+              </p>
+
+              <h3 className="mt-4 text-[9.5px] font-semibold uppercase tracking-[0.08em] text-muted">
+                Wajib
+              </h3>
+              <div className="mt-2 flex flex-wrap gap-1.5">
+                {["order_id", "order_date", "customer_id", "total"].map((column) => (
+                  <span
+                    key={column}
+                    className="rounded-full bg-[#F8E9DA] px-2.5 py-1 text-[10px] font-semibold text-[#A65A1F]"
+                  >
+                    {column}
+                  </span>
+                ))}
+              </div>
+
+              <h3 className="mt-4 text-[9.5px] font-semibold uppercase tracking-[0.08em] text-muted">
+                Opsional
+              </h3>
+              <div className="mt-2 flex flex-wrap gap-1.5">
+                {["customer_name", "phone", "product", "channel", "status"].map((column) => (
+                  <span
+                    key={column}
+                    className="rounded-full bg-[#E7E6DE] px-2.5 py-1 text-[10px] font-medium text-[#58645A]"
+                  >
+                    {column}
+                  </span>
+                ))}
+              </div>
+
+              <div className="mt-5 rounded-xl border border-line bg-[#F4F1E8] p-3.5">
+                <p className="text-[10px] font-semibold text-ink">Tips</p>
+                <p className="mt-1 text-[10px] leading-relaxed text-muted">
+                  Tanggal menerima format YYYY-MM-DD atau DD/MM/YYYY. Nominal boleh berupa
+                  angka dengan pemisah ribuan dan awalan Rp. Baris tidak valid akan
+                  dilaporkan, baris valid tetap diproses.
+                </p>
+              </div>
+            </>
+          )}
         </div>
       </div>
 
