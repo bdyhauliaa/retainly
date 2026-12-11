@@ -8,9 +8,9 @@ import { DEFAULT_SETTINGS, recommendations, users, workspaces } from "./schema";
 import { importTransactions } from "../services/import.service";
 import { RECOMMENDATION_RULES } from "../services/recommendation";
 
-const DEMO_EMAIL = "demo@retainly.id";
+const DEMO_EMAIL = "kelompok03@retainly.id";
 const DEMO_PASSWORD = "retainly123";
-const DEMO_WORKSPACE = "Toko Demo Retainly";
+const DEMO_WORKSPACE = "Kelompok03";
 const SAMPLE_FILE = "demo_sedang.csv";
 
 async function ensureRecommendations(workspaceId: string) {

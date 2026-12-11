@@ -63,11 +63,11 @@ function Stat({
   hint: string;
 }) {
   return (
-    <div className="min-w-0 border-line px-1 sm:border-l sm:first:border-l-0 sm:pl-4">
+    <div className="card flex min-w-0 flex-col items-center justify-center px-4 py-3.5 text-center">
       <p className="text-[9px] font-semibold uppercase tracking-[0.13em] text-muted">
         {label}
       </p>
-      <p className="num mt-1.5 font-display text-[23px] font-extrabold leading-none tracking-[-0.04em] text-ink sm:text-[26px]">
+      <p className="num mt-1.5 font-display text-[22px] font-extrabold leading-none tracking-[-0.04em] text-ink sm:text-[24px]">
         {value}
       </p>
       <p className="mt-1.5 truncate text-[9.5px] text-muted">{hint}</p>
@@ -119,8 +119,8 @@ export function Dashboard() {
     return (
       <>
         <div className="mb-6 text-center">
-          <h1 className="font-display text-[32px] font-extrabold leading-[1.02] tracking-[-0.05em] text-ink sm:text-[48px] lg:text-[60px]">
-            Retensi pelanggan
+          <h1 className="font-display text-[32px] font-extrabold leading-[1.02] tracking-[-0.04em] text-ink sm:text-[48px] lg:text-[60px]">
+            Retensi Pelanggan
           </h1>
         </div>
         <EmptyState
@@ -144,9 +144,9 @@ export function Dashboard() {
 
   return (
     <>
-      <div className="relative flex flex-col items-center justify-center py-1 text-center lg:py-3">
-        <h1 className="font-display text-[32px] font-extrabold leading-[1.02] tracking-[-0.05em] text-ink sm:text-[48px] lg:text-[60px]">
-          Retensi pelanggan
+      <div className="relative flex flex-col items-center justify-center pb-8 pt-4 text-center lg:pb-10 lg:pt-6">
+        <h1 className="font-display text-[32px] font-extrabold leading-[1.02] tracking-[-0.04em] text-ink sm:text-[48px] lg:text-[60px]">
+          Retensi Pelanggan
         </h1>
 
         <div className="mt-4 flex items-center justify-center gap-3 lg:absolute lg:right-0 lg:top-1/2 lg:mt-0 lg:-translate-y-1/2 lg:justify-end">
@@ -163,7 +163,7 @@ export function Dashboard() {
         </div>
       </div>
 
-      <div className="mt-5 grid grid-cols-2 gap-y-4 border-y border-line py-4 lg:grid-cols-4">
+      <div className="mt-4 grid grid-cols-2 gap-3 lg:grid-cols-4">
         <Stat
           label="Pelanggan"
           value={numberId(data.kpi.customers)}
@@ -175,7 +175,7 @@ export function Dashboard() {
           hint={`CLV rata-rata ${compactRupiah(data.kpi.avgClv)}`}
         />
         <Stat
-          label="At risk"
+          label="Berisiko churn"
           value={numberId(data.kpi.atRisk)}
           hint={`${percent(data.kpi.atRisk / totalCustomers)} dari total`}
         />
@@ -186,10 +186,10 @@ export function Dashboard() {
         />
       </div>
 
-      <div className="mt-4 flex flex-wrap items-center gap-1.5">
+      <div className="mt-4 grid grid-cols-2 gap-2 sm:grid-cols-4 lg:grid-cols-8">
         <Link
           to="/customers"
-          className="rounded-full bg-ink px-3 py-1.5 text-[10px] font-semibold text-white"
+          className="w-full rounded-full bg-ink px-2 py-2 text-center text-[10px] font-semibold text-white"
         >
           Semua
         </Link>
@@ -197,14 +197,14 @@ export function Dashboard() {
           <Link
             key={segment}
             to={`/customers?segment=${encodeURIComponent(segment)}`}
-            className="rounded-full border border-line bg-white/55 px-3 py-1.5 text-[10px] font-semibold text-[#4F5A51] transition hover:border-lineStrong hover:bg-white hover:text-ink"
+            className="w-full rounded-full border border-line bg-white/55 px-2 py-2 text-center text-[10px] font-semibold text-[#4F5A51] transition hover:border-lineStrong hover:bg-white hover:text-ink"
           >
             {segment}
           </Link>
         ))}
         <Link
           to="/import"
-          className="rounded-full bg-lime px-3 py-1.5 text-[10px] font-bold text-forestDeep transition hover:bg-[#b8dc79]"
+          className="w-full rounded-full bg-lime px-2 py-2 text-center text-[10px] font-bold text-forestDeep transition hover:bg-[#b8dc79]"
         >
           + Impor CSV
         </Link>
@@ -309,16 +309,16 @@ export function Dashboard() {
             </div>
             <p className="text-[10px] leading-snug text-white/55">
               <span className="font-semibold text-white">
-                {numberId(data.topAtRisk.length)} pelanggan prioritas
+                {numberId(data.kpi.atRisk)} pelanggan prioritas
               </span>
               <br />
               belanja tinggi &amp; berisiko
             </p>
             <Link
-              to="/customers?segment=At%20Risk"
+              to="/customers?status=at-risk"
               className="ml-auto rounded-full bg-lime px-3 py-1.5 text-[10px] font-bold text-forestDeep transition hover:bg-[#b8dc79]"
             >
-              Lihat â†’
+              Lihat →
             </Link>
           </div>
         </div>
@@ -372,7 +372,7 @@ export function Dashboard() {
               </p>
             </div>
             <p className="num mt-3 font-display text-[30px] font-extrabold leading-none tracking-[-0.05em] text-forestDeep">
-              {ruleCount ?? "â€”"}
+              {ruleCount ?? "—"}
             </p>
             <p className="mt-2 text-[10px] leading-relaxed text-[#40563A]">
               Aturan pesan untuk tiap segmen dan status churn.
@@ -400,11 +400,11 @@ export function Dashboard() {
           <div>
             <h2 className="font-display text-[14px] font-bold text-ink">Prioritas win-back</h2>
             <p className="mt-0.5 text-[10px] text-muted">
-              Pelanggan At Risk dengan belanja tertinggi
+              Pelanggan berstatus berisiko dengan belanja tertinggi
             </p>
           </div>
           <Link
-            to="/customers?segment=At%20Risk"
+            to="/customers?status=at-risk"
             className="rounded-lg border border-line bg-white/60 px-2.5 py-1.5 text-[10px] font-semibold text-forest transition hover:bg-white"
           >
             Lihat semua

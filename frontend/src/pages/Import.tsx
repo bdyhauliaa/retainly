@@ -291,8 +291,9 @@ export function Import() {
           <div className="mt-5 rounded-xl border border-line bg-[#F4F1E8] p-3.5">
             <p className="text-[10px] font-semibold text-ink">Tips</p>
             <p className="mt-1 text-[10px] leading-relaxed text-muted">
-              Pastikan tanggal berformat YYYY-MM-DD dan nominal berupa angka tanpa pemisah
-              ribuan. Baris tidak valid akan dilaporkan, baris valid tetap diproses.
+              Tanggal menerima format YYYY-MM-DD atau DD/MM/YYYY. Nominal boleh berupa
+              angka dengan pemisah ribuan dan awalan Rp. Baris tidak valid akan
+              dilaporkan, baris valid tetap diproses.
             </p>
           </div>
         </div>

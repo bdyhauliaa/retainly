@@ -76,6 +76,10 @@ export function Segments() {
     matrix.cells.map((cell) => [`${cell.r}:${cell.f}`, cell])
   );
   const maxCell = Math.max(...matrix.cells.map((cell) => cell.customers), 1);
+  const maxCohortMonths = Math.max(
+    0,
+    ...retention.cohorts.map((row) => row.months.length)
+  );
 
   return (
     <>
@@ -343,7 +347,7 @@ export function Segments() {
               <tr>
                 <th className="th">Kohort</th>
                 <th className="th text-center">N</th>
-                {Array.from({ length: 12 }).map((_, index) => (
+                {Array.from({ length: maxCohortMonths }).map((_, index) => (
                   <th key={index} className="th text-center">
                     M{index}
                   </th>
@@ -357,18 +361,27 @@ export function Segments() {
                     {cohortLabel(row.cohort)}
                   </td>
                   <td className="td num">{numberId(row.size)}</td>
-                  {row.months.map((month) => (
-                    <td
-                      key={month.offset}
-                      className="px-0.5 py-1 text-[10px]"
-                      style={{
-                        background: `rgba(36, 66, 47, ${Math.min(0.85, month.rate)})`,
-                        color: month.rate > 0.5 ? "#fff" : "#4F5A51",
-                      }}
-                    >
-                      {month.retained > 0 ? Math.round(month.rate * 100) : "—"}
-                    </td>
-                  ))}
+                  {Array.from({ length: maxCohortMonths }).map((_, index) => {
+                    const month = row.months[index];
+                    return (
+                      <td
+                        key={index}
+                        className="px-0.5 py-1 text-[10px]"
+                        style={{
+                          background: month
+                            ? `rgba(36, 66, 47, ${Math.min(0.85, month.rate)})`
+                            : "transparent",
+                          color: month && month.rate > 0.5 ? "#fff" : "#4F5A51",
+                        }}
+                      >
+                        {month
+                          ? month.retained > 0
+                            ? Math.round(month.rate * 100)
+                            : "—"
+                          : ""}
+                      </td>
+                    );
+                  })}
                 </tr>
               ))}
             </tbody>
