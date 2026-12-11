@@ -194,8 +194,6 @@ export function Layout() {
             </button>
           </div>
 
-          <Brand />
-
           <nav className="ml-3 hidden items-center gap-1 rounded-full bg-white/40 p-1 lg:flex">
             {PRIMARY.map((item) => (
               <NavLink
@@ -270,13 +268,6 @@ export function Layout() {
           </nav>
 
           <div className="ml-auto flex items-center gap-2.5">
-            <span className="hidden rounded-full border border-line bg-white/45 px-3 py-1.5 text-[10px] text-muted xl:block">
-              {new Intl.DateTimeFormat("id-ID", {
-                day: "numeric",
-                month: "long",
-                year: "numeric",
-              }).format(new Date())}
-            </span>
             <div className="hidden text-right sm:block">
               <p className="max-w-[180px] truncate text-[11px] font-semibold leading-tight text-ink">
                 {workspace?.name ?? "Workspace"}
