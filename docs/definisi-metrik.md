@@ -123,7 +123,7 @@ pelanggan dengan ≥2 order / total pelanggan
 
 - Kohort = bulan order pertama pelanggan.
 - Pelanggan dianggap *retained* pada bulan ke-*n* jika punya minimal satu order di bulan itu.
-- Ditampilkan 12 bulan pertama (M0–M11).
+- Ditampilkan dari M0 sampai bulan data terakhir (maksimal M11).
 - M0 selalu 100% karena M0 adalah baseline bulan pertama, bukan angka retensi
   pelanggan yang kembali.
 

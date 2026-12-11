@@ -22,9 +22,16 @@ const addMonths = (month: string, offset: number): string => {
   )}`;
 };
 
+const monthDistance = (from: string, to: string): number => {
+  const [fromYear, fromMonth] = from.split("-").map(Number);
+  const [toYear, toMonth] = to.split("-").map(Number);
+  return (toYear - fromYear) * 12 + (toMonth - fromMonth);
+};
+
 export function buildCohorts(
   firstOrderByCustomer: Map<string, string>,
-  orderMonthsByCustomer: Map<string, Set<string>>
+  orderMonthsByCustomer: Map<string, Set<string>>,
+  latestMonth?: string
 ): CohortRow[] {
   const cohortMap = new Map<string, string[]>();
 
@@ -41,8 +48,12 @@ export function buildCohorts(
     const size = customerIds.length;
     if (size === 0) continue;
 
+    const maxOffset = latestMonth
+      ? Math.min(11, Math.max(0, monthDistance(cohort, latestMonth)))
+      : 11;
     const months = [];
-    for (let offset = 0; offset < 12; offset += 1) {
+
+    for (let offset = 0; offset <= maxOffset; offset += 1) {
       const target = addMonths(cohort, offset);
       const retained = customerIds.filter((customerId) =>
         (orderMonthsByCustomer.get(customerId) ?? new Set()).has(target)

@@ -116,13 +116,20 @@ segmentRouter.get(
     }
 
     const orderMonthsByCustomer = new Map<string, Set<string>>();
+    let latestMonth = "";
+
     for (const row of ordersResult.rows) {
       const months = orderMonthsByCustomer.get(row.customer_id) ?? new Set();
       months.add(row.month);
       orderMonthsByCustomer.set(row.customer_id, months);
+      if (row.month > latestMonth) latestMonth = row.month;
     }
 
-    const cohorts = buildCohorts(firstOrderByCustomer, orderMonthsByCustomer);
+    const cohorts = buildCohorts(
+      firstOrderByCustomer,
+      orderMonthsByCustomer,
+      latestMonth || undefined
+    );
     const monthlyRetention = buildMonthlyRetention(
       orderMonthsByCustomer,
       months

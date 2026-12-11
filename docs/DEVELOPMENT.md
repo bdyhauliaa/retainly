@@ -7,7 +7,7 @@ Dokumen ini untuk Rambat & Aulia saat mengerjakan kode. Untuk cara menjalankan a
 ## 0. Akun demo & format CSV
 
 ```
-demo@retainly.id / retainly123
+kelompok03@retainly.id / retainly123
 ```
 
 Kolom **wajib** CSV: `order_id`, `order_date`, `customer_id`, dan salah satu
@@ -97,7 +97,7 @@ routes/ → services/ → db/ → response JSON
 | `backend/src/services/csv/` | Parser & pembersihan CSV (R1–R2) | Rambat |
 | `backend/src/services/analytics/` | RFM, churn, retention, CLV (R3–R5) | Rambat |
 | `backend/src/db/` | Schema, koneksi, seed | Rambat |
-| `frontend/src/pages/` | 8 halaman (A1–A6) | Aulia |
+| `frontend/src/pages/` | 9 halaman (A1–A6 + Churn + Pengaturan) | Aulia |
 | `frontend/src/components/` | Layout, kartu, badge | Aulia |
 | `frontend/src/lib/` | API client, auth context, formatter | Aulia |
 

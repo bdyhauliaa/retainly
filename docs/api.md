@@ -83,7 +83,7 @@ Content-Type: application/json
 
 ```json
 {
-  "email": "demo@retainly.id",
+  "email": "kelompok03@retainly.id",
   "password": "retainly123"
 }
 ```
@@ -145,7 +145,7 @@ Catatan:
 
 | Method | Path | Keterangan |
 |---|---|---|
-| GET | `/api/dashboard/summary` | KPI, tren pendapatan, segmen, prioritas |
+| GET | `/api/dashboard/summary` | KPI, tren pendapatan, segmen, prioritas (`atRisk` memakai `churn_status = 'at-risk'`) |
 | GET | `/api/customers?page=1&pageSize=20` | Cari/filter/paginasi pelanggan |
 | GET | `/api/customers/:id` | Detail pelanggan + 50 order terakhir |
 | GET | `/api/uploads` | Riwayat upload (20 terakhir) |
@@ -154,7 +154,7 @@ Catatan:
 Query pelanggan:
 
 - `q` — cari nama atau external ID, maksimal 100 karakter.
-- `segment` — Champions/Loyal/Potential/At Risk/Hibernating.
+- `segment` — Champions/Loyal/Potential/New/At Risk/Hibernating.
 - `status` — active/at-risk/churn.
 - `sort` — spend/recent/name/churn.
 - `pageSize` — 5–100.
@@ -192,7 +192,7 @@ Response `/api/segments/retention` berisi:
 - `repeatRate`
 - `totalCustomers`
 - `periodMonths`
-- `cohorts` — M0–M11
+- `cohorts` — M0 sampai bulan data terakhir (maksimal M11)
 - `monthlyRetention` — maksimal `months` baris
 
 M0 adalah baseline 100%, bukan angka pelanggan yang kembali.
