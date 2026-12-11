@@ -162,6 +162,9 @@ export function Dashboard() {
   const atRiskSegment = data.segmentDistribution.find(
     (row) => row.segment === "At Risk"
   );
+  const newSegment = data.segmentDistribution.find(
+    (row) => row.segment === "New"
+  );
   const atRiskRevenueShare =
     data.kpi.revenue > 0
       ? (atRiskSegment?.revenue ?? 0) / data.kpi.revenue
@@ -246,11 +249,18 @@ export function Dashboard() {
       </div>
 
       <div className="mt-4 grid gap-3 sm:grid-cols-3">
-        <div className="rounded-2xl border border-[#C9DFBE] bg-[#E7F0DF] px-4 py-3">
+        <Link
+          to="/segments"
+          title="Buka Segmentasi & CLV"
+          className="group relative flex h-full flex-col items-center justify-center rounded-2xl border border-[#C9DFBE] bg-[#E7F0DF] px-4 py-4 text-center font-poppins transition hover:-translate-y-0.5 hover:shadow-lift"
+        >
+          <span aria-hidden="true" className="absolute right-3 top-3 text-[10px] text-[#2F6B47] opacity-0 transition group-hover:opacity-100">
+            ↗
+          </span>
           <p className="text-[9px] font-semibold uppercase tracking-[0.1em] text-[#2F6B47]">
             Insight segmen
           </p>
-          <p className="mt-1.5 text-[11px] leading-relaxed text-ink">
+          <p className="mt-2 text-[11.5px] font-medium leading-relaxed text-ink">
             <b>Champions</b> mencakup{" "}
             <b>{percent((championsSegment?.customers ?? 0) / Math.max(1, totalCustomers))}</b>{" "}
             pelanggan tetapi menyumbang{" "}
@@ -263,26 +273,43 @@ export function Dashboard() {
             </b>{" "}
             pendapatan.
           </p>
-        </div>
-        <div className="rounded-2xl border border-[#EAD3BE] bg-[#F8E9DA] px-4 py-3">
+        </Link>
+
+        <Link
+          to="/customers?status=at-risk"
+          title="Buka pelanggan berisiko"
+          className="group relative flex h-full flex-col items-center justify-center rounded-2xl border border-[#EAD3BE] bg-[#F8E9DA] px-4 py-4 text-center font-poppins transition hover:-translate-y-0.5 hover:shadow-lift"
+        >
+          <span aria-hidden="true" className="absolute right-3 top-3 text-[10px] text-[#A65A1F] opacity-0 transition group-hover:opacity-100">
+            ↗
+          </span>
           <p className="text-[9px] font-semibold uppercase tracking-[0.1em] text-[#A65A1F]">
             Risiko pendapatan
           </p>
-          <p className="mt-1.5 text-[11px] leading-relaxed text-ink">
+          <p className="mt-2 text-[11.5px] font-medium leading-relaxed text-ink">
             Segmen <b>At Risk</b> membawa{" "}
-            <b>{compactRupiah(atRiskSegment?.revenue ?? 0)}</b> ({percent(atRiskRevenueShare)})
-            pendapatan yang perlu dipertahankan.
+            <b>{compactRupiah(atRiskSegment?.revenue ?? 0)}</b> (
+            {percent(atRiskRevenueShare)}) pendapatan yang perlu dipertahankan.
           </p>
-        </div>
-        <div className="rounded-2xl border border-[#CFE0F0] bg-[#EAF0E4] px-4 py-3">
+        </Link>
+
+        <Link
+          to="/customers?segment=New"
+          title="Buka pelanggan baru"
+          className="group relative flex h-full flex-col items-center justify-center rounded-2xl border border-[#CFE0F0] bg-[#EAF0E4] px-4 py-4 text-center font-poppins transition hover:-translate-y-0.5 hover:shadow-lift"
+        >
+          <span aria-hidden="true" className="absolute right-3 top-3 text-[10px] text-slateblue opacity-0 transition group-hover:opacity-100">
+            ↗
+          </span>
           <p className="text-[9px] font-semibold uppercase tracking-[0.1em] text-slateblue">
-            Pelanggan kembali
+            Pelanggan baru
           </p>
-          <p className="mt-1.5 text-[11px] leading-relaxed text-ink">
-            <b>{numberId(data.kpi.repeaters)}</b> pelanggan sudah repeat order;{" "}
-            <b>{percent(data.kpi.repeatRate)}</b> dari total.
+          <p className="mt-2 text-[11.5px] font-medium leading-relaxed text-ink">
+            <b>{numberId(newSegment?.customers ?? 0)}</b> pelanggan baru (
+            {percent((newSegment?.customers ?? 0) / Math.max(1, totalCustomers))} dari
+            total) siap didorong ke order kedua.
           </p>
-        </div>
+        </Link>
       </div>
 
       <div className="mt-4 grid gap-3 lg:grid-cols-[1.6fr_1fr]">
