@@ -1,5 +1,6 @@
 import cors from "cors";
 import express from "express";
+import path from "node:path";
 import { env } from "./config/env";
 import { errorHandler, notFoundHandler } from "./middleware";
 import { authRouter } from "./routes/auth.routes";
@@ -34,6 +35,17 @@ app.use("/api/churn", churnRouter);
 app.use("/api/clv", clvRouter);
 app.use("/api/recommendations", recommendationRouter);
 app.use("/api/settings", settingsRouter);
+
+if (env.NODE_ENV === "production") {
+  const frontendDir = path.resolve(process.cwd(), "public");
+
+  app.use(express.static(frontendDir));
+
+  app.get("*", (req, res, next) => {
+    if (req.path.startsWith("/api")) return next();
+    res.sendFile(path.join(frontendDir, "index.html"));
+  });
+}
 
 app.use(notFoundHandler);
 app.use(errorHandler);
