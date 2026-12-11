@@ -27,6 +27,68 @@ Database Retainly berjalan di port **5434** agar tidak bentrok dengan proyek lai
 
 ---
 
+## Produksi Azure
+
+Retainly sudah berjalan di:
+
+**https://app-retainly-kelompok03.azurewebsites.net**
+
+Arsitektur produksi:
+
+| Komponen | Nilai |
+|---|---|
+| Subscription | `rrrambatsigma` |
+| Resource group | `rg-retainly-prod` |
+| Region | `indonesiacentral` |
+| App Service | Linux, Node 24 LTS, plan `asp-retainly-prod` (B1) |
+| Database | PostgreSQL Flexible Server `pg-retainly-kelompok03` (B1ms, v16), database `retainly` |
+| Frontend | Build Vite disajikan oleh backend dari folder `public` |
+| Health check | `/api/health` |
+
+Frontend dan API memakai origin yang sama, sehingga frontend tetap memanggil `/api` tanpa konfigurasi CORS tambahan. Password database dan `JWT_SECRET` hanya disimpan sebagai App Service application settings, bukan di repository.
+
+### Migrasi database
+
+Di App Service, migrasi dijalankan dengan runtime Drizzle (tanpa `drizzle-kit`/esbuild):
+
+```bash
+node dist/db/migrate.js
+node dist/db/seed.js
+```
+
+`backend/start-production.sh` menjalankan migrasi, seed idempotent, lalu server. Script ini dipakai untuk boot pertama atau migrasi manual; startup normal App Service adalah `npm start`. Migrasi dari mesin lokal tetap bisa memakai `npm run db:migrate`.
+
+Firewall PostgreSQL hanya mengizinkan **Azure services** (`0.0.0.0`). Tidak ada IP lokal yang dibuka.
+
+### Deploy berikutnya
+
+Workflow `.github/workflows/deploy-api.yml` berjalan saat push ke `main` (atau manual `workflow_dispatch`). Workflow membangun frontend, menyalinnya ke `public`, membangun backend, lalu deploy ke App Service.
+
+Tambahkan repository secret berikut sebelum memakai workflow:
+
+```text
+AZURE_WEBAPP_PUBLISH_PROFILE
+```
+
+Nilai secret diambil dari Azure Portal → App Service → **Get publish profile**. Tanpa secret tersebut, deploy bisa dilakukan manual dengan zip deploy dari laptop.
+
+### Akun demo
+
+```text
+Email    : kelompok03@retainly.id
+Password : retainly123
+```
+
+Seed bersifat idempotent; jangan unggah CSV uji ke workspace demo karena impor akan mengganti seluruh dataset workspace tersebut.
+
+### Rollback
+
+- App Service menyimpan riwayat deployment. Pilih deployment terakhir yang sehat dari **Deployment Center**, atau deploy ulang zip sebelumnya.
+- Migrasi database bersifat forward-only. Sebelum perubahan skema besar, buat backup PostgreSQL atau restore ke titik waktu (PITR) yang tersedia.
+- Budget alert `budget-retainly-monthly` dipasang pada resource group dengan ambang 80% aktual dan 100% forecast dari **$30/bulan**.
+
+---
+
 ## Fitur
 
 - **Import** — unggah CSV, preview, pemetaan kolom, validasi per baris, ringkasan error/warning
