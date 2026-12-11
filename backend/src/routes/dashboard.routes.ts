@@ -16,6 +16,7 @@ dashboardRouter.get(
          count(*)::int as customers,
          count(*) filter (where orders_count >= 2)::int as repeaters,
          coalesce(sum(total_spend), 0)::float8 as revenue,
+         count(*) filter (where churn_status = 'active')::int as active,
          count(*) filter (where churn_status = 'at-risk')::int as at_risk,
          count(*) filter (where churn_status = 'churn')::int as churn,
          coalesce(avg(clv_estimate), 0)::float8 as avg_clv,
@@ -69,6 +70,7 @@ dashboardRouter.get(
       customers: 0,
       repeaters: 0,
       revenue: 0,
+      active: 0,
       at_risk: 0,
       churn: 0,
       avg_clv: 0,
@@ -78,12 +80,18 @@ dashboardRouter.get(
     res.json({
       kpi: {
         customers: kpi.customers,
+        repeaters: kpi.repeaters,
         repeatRate: kpi.customers > 0 ? kpi.repeaters / kpi.customers : 0,
         revenue: kpi.revenue,
         atRisk: kpi.at_risk,
         churn: kpi.churn,
         avgClv: kpi.avg_clv,
         avgOrders: kpi.avg_orders,
+      },
+      churnStatus: {
+        active: kpi.active,
+        atRisk: kpi.at_risk,
+        churn: kpi.churn,
       },
       revenueByMonth: revenueResult.rows.map((row) => ({
         month: row.month,
