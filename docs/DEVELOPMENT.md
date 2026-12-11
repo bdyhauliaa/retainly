@@ -7,14 +7,37 @@ Dokumen ini untuk Rambat & Aulia saat mengerjakan kode. Untuk cara menjalankan a
 ## 0. Akun demo & format CSV
 
 ```
-demo@retainly.id / retainly123
+kelompok03@retainly.id / retainly123
 ```
 
-Kolom **wajib** CSV: `order_id`, `order_date`, `customer_id`, `total`
-Kolom opsional: `customer_name`, `phone`, `product`, `qty`, `channel`, `status`
-Contoh: `backend/data/samples/template_transaksi.csv`
+Kolom **wajib** CSV: `order_id`, `order_date`, `customer_id`, dan salah satu
+`total` atau `total_amount`.
 
-Baris tanpa kolom wajib, `total` ≤ 0, status `cancelled`/`returned`, dan `order_id` duplikat otomatis dibuang.
+- `total_amount` adalah alias `total`. Jika keduanya ada, nilainya harus sama.
+- Kolom metadata opsional: `customer_name`, `phone`, `product_id`, `product`,
+  `qty`/`quantity`, `price`, `channel`, `status`.
+- Contoh: `backend/data/samples/template_transaksi.csv`
+
+Aturan cleaning yang berlaku:
+
+- **Satu baris = satu order.** `order_id` duplikat dibuang, bukan dijumlahkan.
+- Tanggal yang didukung: `YYYY-MM-DD`, `YYYY/MM/DD`, `DD/MM/YYYY`,
+  `DD-MM-YYYY`, dan timestamp setelah tanggal. Tanggal tidak valid atau
+  tanggal masa depan ditolak.
+- Nominal menerima format umum rupiah seperti `89000`, `Rp 89.000`,
+  `1.234.567`, `1,234.56`, dan `Rp 1.234,56`. Notasi ilmiah, huruf acak, dan
+  pemisah tidak beraturan ditolak.
+- `total`/`total_amount` kosong, nol, negatif, atau tidak valid dibuang.
+- Status `cancelled`, `returned`, `refunded`, `failed`, `expired`, `pending`,
+  `processing`, `unpaid`, dan `awaiting_payment` dibuang. Status lain yang tidak
+  dikenali tetap dihitung dan dicatat sebagai warning.
+- `qty`/`quantity`, `price`, dan `product_id` hanya metadata. Jika formatnya
+  salah, order tetap dipakai dan warning dicatat.
+- Header kosong/duplikat, file kosong, dan file tanpa baris data ditolak.
+
+Respons upload menyertakan `errors`/`warnings` (maksimal 50 contoh),
+`errorCounts`/`warningCounts` (agregat semua alasan), serta
+`errorTotal`/`warningTotal`.
 
 ---
 
@@ -45,6 +68,9 @@ Backend `http://localhost:4000` · Frontend `http://localhost:5173` (proxy `/api
 |---|---|---|
 | `npm run dev` | backend / frontend | Jalankan dengan auto-reload |
 | `npm run typecheck` | keduanya | Cek tipe tanpa build |
+| `npm test` | backend | Jalankan unit test (tanpa database) |
+| `npm run test:watch` | backend | Jalankan unit test dengan watch mode |
+| `npm run test:integration` | backend | Jalankan integration test (butuh database) |
 | `npm run build` | keduanya | Build produksi |
 | `npm run db:push` | backend | Sinkronkan schema ke database |
 | `npm run db:generate` | backend | Buat file migrasi SQL |
@@ -56,7 +82,7 @@ Backend `http://localhost:4000` · Frontend `http://localhost:5173` (proxy `/api
 ## 3. Arsitektur singkat
 
 ```
-React (5173) ──/api──> Express (4000) ──Drizzle──> PostgreSQL (5433)
+React (5173) ──/api──> Express (4000) ──Drizzle──> PostgreSQL (5434)
 ```
 
 Alur satu request:
@@ -71,7 +97,7 @@ routes/ → services/ → db/ → response JSON
 | `backend/src/services/csv/` | Parser & pembersihan CSV (R1–R2) | Rambat |
 | `backend/src/services/analytics/` | RFM, churn, retention, CLV (R3–R5) | Rambat |
 | `backend/src/db/` | Schema, koneksi, seed | Rambat |
-| `frontend/src/pages/` | 8 halaman (A1–A6) | Aulia |
+| `frontend/src/pages/` | 9 halaman (A1–A6 + Churn + Pengaturan) | Aulia |
 | `frontend/src/components/` | Layout, kartu, badge | Aulia |
 | `frontend/src/lib/` | API client, auth context, formatter | Aulia |
 
@@ -90,12 +116,35 @@ routes/ → services/ → db/ → response JSON
 | GET | `/api/customers` | Cari, filter, paginasi |
 | GET | `/api/customers/:id` | Detail + riwayat order |
 | GET | `/api/segments` | Agregat per segmen |
-| GET | `/api/segments/retention` | Repeat rate + kohort |
-| GET | `/api/clv` | Distribusi & top CLV |
-| GET | `/api/recommendations` | Aksi per segmen |
-| GET | `/api/recommendations/export` | CSV kontak + pesan |
+| GET | `/api/segments/rfm-matrix` | Matriks RFM 5×5 (25 sel) |
+| GET | `/api/segments/retention?months=12` | Repeat rate, kohort, retensi bulanan |
+| GET | `/api/churn/summary` | Ringkasan status churn + top risiko |
+| GET | `/api/clv` | Distribusi, top CLV, dan asumsi estimasi |
+| GET | `/api/recommendations` | Aksi per segmen + aturan churn |
+| GET | `/api/recommendations/export` | CSV kontak + pesan sadar status churn |
+| GET | `/api/settings` | Lihat settings workspace |
+| PATCH | `/api/settings` | Ubah settings + recompute analitik |
 
 Semua endpoint kecuali auth butuh header `Authorization: Bearer <token>`.
+
+`GET /api/segments/rfm-matrix` mengembalikan `cells` berisi 25 kombinasi R×F
+(termasuk sel nol) dan `totals` berisi jumlah pelanggan serta pendapatan.
+
+`/api/segments/retention` juga mengembalikan `monthlyRetention` dan
+`periodMonths`. `/api/churn/summary` mengembalikan jumlah status churn,
+`thresholdMultiplier`, serta daftar pelanggan prioritas. `/api/clv`
+mengembalikan `assumptions` berisi margin, lifespan, dan minimum observasi.
+
+Export rekomendasi memilih pesan dengan urutan `churn > at-risk > segmen RFM`.
+`PATCH /api/settings` menghitung ulang RFM/churn/CLV dari agregat pelanggan
+yang tersimpan. Jika data transaksi berubah, upload ulang CSV tetap diperlukan.
+
+Semua error memakai format `{ "error": "...", "details": ... }`. Detail teknis
+seperti stack trace dan query SQL tidak dikirim ke client. Dokumentasi lengkap
+ada di [api.md](api.md).
+
+`npm test` hanya menjalankan unit test. Integration test dijalankan terpisah
+dengan `npm run test:integration` dan membutuhkan database aktif.
 
 ---
 
@@ -156,7 +205,7 @@ feature/nama-fitur ← pekerjaan masing-masing
 | Gejala | Penyebab | Solusi |
 |---|---|---|
 | `Database tidak bisa dihubungi` | Docker belum jalan | Buka Docker Desktop, `docker compose up -d` |
-| `port is already allocated` | Port 5432/5433 dipakai | Ubah mapping di `docker-compose.yml` |
+| `port is already allocated` | Port 5434 dipakai proses lain | Ubah mapping di `docker-compose.yml`, `.env.example`, `env.ts`, dan `drizzle.config.ts` |
 | Dashboard kosong | Belum ada data | Login demo lalu `npm run db:seed` |
 | Data aneh setelah ubah rumus | Data lama belum dihitung ulang | Upload ulang CSV |
 | `401` terus | Token kedaluwarsa | Logout, login lagi |

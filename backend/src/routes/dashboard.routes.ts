@@ -1,6 +1,6 @@
 import { Router } from "express";
 import { pool } from "../db/client";
-import { asyncHandler, requireAuth } from "../middleware";
+import { asyncHandler, getAuth, requireAuth } from "../middleware";
 
 export const dashboardRouter = Router();
 
@@ -9,14 +9,15 @@ dashboardRouter.use(requireAuth);
 dashboardRouter.get(
   "/summary",
   asyncHandler(async (req, res) => {
-    const workspaceId = req.auth!.workspaceId;
+    const workspaceId = getAuth(req).workspaceId;
 
     const kpiResult = await pool.query(
       `select
          count(*)::int as customers,
          count(*) filter (where orders_count >= 2)::int as repeaters,
          coalesce(sum(total_spend), 0)::float8 as revenue,
-         count(*) filter (where segment = 'At Risk')::int as at_risk,
+         count(*) filter (where churn_status = 'active')::int as active,
+         count(*) filter (where churn_status = 'at-risk')::int as at_risk,
          count(*) filter (where churn_status = 'churn')::int as churn,
          coalesce(avg(clv_estimate), 0)::float8 as avg_clv,
          coalesce(avg(orders_count), 0)::float8 as avg_orders
@@ -59,9 +60,9 @@ dashboardRouter.get(
          id, name, external_id, segment, days_since_last,
          total_spend::float8 as total_spend, clv_estimate::float8 as clv_estimate
        from customers
-       where workspace_id = $1 and segment = 'At Risk'
-       order by total_spend desc
-       limit 8`,
+        where workspace_id = $1 and churn_status = 'at-risk'
+        order by total_spend desc
+        limit 8`,
       [workspaceId]
     );
 
@@ -69,6 +70,7 @@ dashboardRouter.get(
       customers: 0,
       repeaters: 0,
       revenue: 0,
+      active: 0,
       at_risk: 0,
       churn: 0,
       avg_clv: 0,
@@ -78,12 +80,18 @@ dashboardRouter.get(
     res.json({
       kpi: {
         customers: kpi.customers,
+        repeaters: kpi.repeaters,
         repeatRate: kpi.customers > 0 ? kpi.repeaters / kpi.customers : 0,
         revenue: kpi.revenue,
         atRisk: kpi.at_risk,
         churn: kpi.churn,
         avgClv: kpi.avg_clv,
         avgOrders: kpi.avg_orders,
+      },
+      churnStatus: {
+        active: kpi.active,
+        atRisk: kpi.at_risk,
+        churn: kpi.churn,
       },
       revenueByMonth: revenueResult.rows.map((row) => ({
         month: row.month,

@@ -1,6 +1,12 @@
 import { Router } from "express";
 import { pool } from "../db/client";
-import { asyncHandler, requireAuth } from "../middleware";
+import { asyncHandler, getAuth, requireAuth } from "../middleware";
+import { MIN_OBSERVATION_MONTHS } from "../services/analytics/clv";
+import { notFound } from "../utils/http";
+import {
+  CHURN_STATUS_VALUES,
+  SEGMENT_VALUES,
+} from "../utils/validation";
 
 export const clvRouter = Router();
 
@@ -18,7 +24,41 @@ const BUCKETS = [
 clvRouter.get(
   "/",
   asyncHandler(async (req, res) => {
-    const workspaceId = req.auth!.workspaceId;
+    const workspaceId = getAuth(req).workspaceId;
+
+    const [workspace] = (
+      await pool.query(
+        "select settings from workspaces where id = $1 limit 1",
+        [workspaceId]
+      )
+    ).rows;
+
+    if (!workspace) {
+      throw notFound("Workspace tidak ditemukan.");
+    }
+
+    const rawMargin = Number(workspace.settings?.clvMargin);
+    const rawLifespan = Number(workspace.settings?.clvLifespanMonths);
+    const margin =
+      Number.isFinite(rawMargin) && rawMargin >= 0 ? rawMargin : 0.3;
+    const lifespanMonths =
+      Number.isFinite(rawLifespan) && rawLifespan > 0 ? rawLifespan : 12;
+
+    const conditions = ["workspace_id = $1"];
+    const params: unknown[] = [workspaceId];
+    const segment =
+      typeof req.query.segment === "string" ? req.query.segment.trim() : "";
+    const status =
+      typeof req.query.status === "string" ? req.query.status.trim() : "";
+
+    if ((SEGMENT_VALUES as readonly string[]).includes(segment)) {
+      params.push(segment);
+      conditions.push(`segment = $${params.length}`);
+    }
+    if ((CHURN_STATUS_VALUES as readonly string[]).includes(status)) {
+      params.push(status);
+      conditions.push(`churn_status = $${params.length}`);
+    }
 
     const result = await pool.query(
       `select
@@ -26,9 +66,9 @@ clvRouter.get(
          total_spend::float8 as total_spend,
          clv_estimate::float8 as clv_estimate
        from customers
-       where workspace_id = $1
+       where ${conditions.join(" and ")}
        order by clv_estimate desc`,
-      [workspaceId]
+      params
     );
 
     const values = result.rows.map((row) => Number(row.clv_estimate));
@@ -55,6 +95,11 @@ clvRouter.get(
       median,
       total: result.rows.length,
       buckets,
+      assumptions: {
+        margin,
+        lifespanMonths,
+        minObservationMonths: MIN_OBSERVATION_MONTHS,
+      },
       top: result.rows.slice(0, 10).map((row) => ({
         id: row.id,
         name: row.name,

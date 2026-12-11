@@ -1,5 +1,7 @@
 import { useState, type FormEvent } from "react";
 import { Link, useNavigate } from "react-router-dom";
+import { AuthPhotoPanel } from "../components/AuthPhotoPanel";
+import { ErrorNote } from "../components/Ui";
 import { api } from "../lib/api";
 import { useAuth } from "../lib/auth";
 import type { AuthResponse } from "../types";
@@ -34,85 +36,91 @@ export function Register() {
   };
 
   return (
-    <div className="flex min-h-screen items-center justify-center bg-slate-50 px-6 py-12">
-      <form onSubmit={handleSubmit} className="card w-full max-w-md p-8">
-        <div className="flex items-center gap-2">
-          <span className="flex h-9 w-9 items-center justify-center rounded-lg bg-brand-600 text-sm font-bold text-white">
-            R
-          </span>
-          <span className="text-lg font-bold text-slate-900">Retainly</span>
-        </div>
+    <div className="forest-canvas min-h-screen p-3 sm:p-6">
+      <div className="app-panel mx-auto flex min-h-[calc(100vh-1.5rem)] max-w-[1220px] overflow-hidden sm:min-h-[calc(100vh-3rem)]">
+        <AuthPhotoPanel />
 
-        <h1 className="mt-6 text-2xl font-bold text-slate-900">Buat workspace baru</h1>
-        <p className="mt-1 text-sm text-slate-500">
-          Satu akun untuk satu toko. Data Anda terpisah dari workspace lain.
-        </p>
+        <main className="flex flex-1 items-center justify-center bg-panelSoft px-6 py-10">
+          <form onSubmit={handleSubmit} className="w-full max-w-[400px]">
+            <Link
+              to="/"
+              className="mb-7 inline-flex items-center gap-1.5 text-[11px] font-medium text-muted transition hover:text-ink"
+            >
+              <svg className="h-3.5 w-3.5" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2}>
+                <path strokeLinecap="round" strokeLinejoin="round" d="M15 19l-7-7 7-7" />
+              </svg>
+              Kembali ke beranda
+            </Link>
 
-        {error ? (
-          <div className="mt-4 rounded-lg border border-rose-200 bg-rose-50 px-3 py-2 text-sm text-rose-700">
-            {error}
-          </div>
-        ) : null}
+            <h2 className="font-display text-[30px] font-bold leading-tight tracking-[-0.03em] text-ink">
+              Buat workspace
+            </h2>
+            <p className="mt-2 text-[12.5px] leading-relaxed text-muted">
+              Satu akun untuk satu toko. Data Anda terpisah dari workspace lain.
+            </p>
 
-        <div className="mt-6 space-y-4">
-          <div>
-            <label className="label" htmlFor="workspaceName">
+            {error ? (
+              <div className="mt-5">
+                <ErrorNote message={error} />
+              </div>
+            ) : null}
+
+            <label className="label mt-7" htmlFor="workspaceName">
               Nama toko
             </label>
             <input
               id="workspaceName"
-              className="input"
-              placeholder="Contoh: Glow Skincare"
+              className="input text-[13px]"
+              placeholder="Glow Skincare"
+              aria-label="Nama toko"
               value={workspaceName}
               onChange={(event) => setWorkspaceName(event.target.value)}
               required
               minLength={2}
             />
-          </div>
 
-          <div>
-            <label className="label" htmlFor="email">
+            <label className="label mt-4" htmlFor="email">
               Email
             </label>
             <input
               id="email"
               type="email"
-              className="input"
+              className="input text-[13px]"
               placeholder="nama@toko.com"
+              aria-label="Email"
               value={email}
               onChange={(event) => setEmail(event.target.value)}
               required
             />
-          </div>
 
-          <div>
-            <label className="label" htmlFor="password">
-              Password
+            <label className="label mt-4" htmlFor="password">
+              Kata sandi
             </label>
             <input
               id="password"
               type="password"
-              className="input"
+              className="input text-[13px]"
               placeholder="Minimal 6 karakter"
+              aria-label="Kata sandi"
               value={password}
               onChange={(event) => setPassword(event.target.value)}
               required
               minLength={6}
             />
-          </div>
-        </div>
 
-        <button type="submit" className="btn-primary mt-6 w-full" disabled={loading}>
-          {loading ? "Memproses…" : "Daftar"}
-        </button>
+            <button type="submit" className="btn-primary mt-6 w-full py-3 text-[13px]" disabled={loading}>
+              {loading ? "Memproses…" : "Buat workspace"}
+            </button>
 
-        <p className="mt-5 text-center text-sm text-slate-500">
-          Sudah punya akun?{" "}
-          <Link to="/login" className="font-semibold text-brand-600">
-            Masuk
-          </Link>
-        </p>
-      </form>
+            <p className="mt-5 text-center text-[12px] text-muted">
+              Sudah punya akun?{" "}
+              <Link to="/login" className="font-semibold text-royal">
+                Masuk
+              </Link>
+            </p>
+          </form>
+        </main>
+      </div>
     </div>
   );
 }

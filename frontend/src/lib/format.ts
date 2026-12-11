@@ -13,6 +13,9 @@ export const compactRupiah = (value: number): string => {
   if (amount >= 1_000_000) {
     return `Rp${(amount / 1_000_000).toFixed(1).replace(".", ",")} jt`;
   }
+  if (amount >= 999_500) {
+    return "Rp1,0 jt";
+  }
   if (amount >= 1_000) {
     return `Rp${Math.round(amount / 1_000)} rb`;
   }

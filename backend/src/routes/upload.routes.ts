@@ -4,10 +4,11 @@ import fs from "node:fs";
 import path from "node:path";
 import { db } from "../db/client";
 import { uploads, workspaces } from "../db/schema";
-import { asyncHandler, requireAuth } from "../middleware";
+import { asyncHandler, getAuth, requireAuth } from "../middleware";
 import { uploadCsv } from "../middleware/upload";
 import { importTransactions } from "../services/import.service";
 import { badRequest, notFound } from "../utils/http";
+import { uuidSchema } from "../utils/validation";
 
 export const uploadRouter = Router();
 
@@ -45,7 +46,7 @@ uploadRouter.post(
     const [workspace] = await db
       .select({ settings: workspaces.settings })
       .from(workspaces)
-      .where(eq(workspaces.id, req.auth!.workspaceId))
+      .where(eq(workspaces.id, getAuth(req).workspaceId))
       .limit(1);
 
     if (!workspace) {
@@ -53,7 +54,7 @@ uploadRouter.post(
     }
 
     const summary = await importTransactions(
-      req.auth!.workspaceId,
+      getAuth(req).workspaceId,
       req.file.originalname,
       req.file.buffer,
       workspace.settings
@@ -69,7 +70,7 @@ uploadRouter.get(
     const rows = await db
       .select()
       .from(uploads)
-      .where(eq(uploads.workspaceId, req.auth!.workspaceId))
+      .where(eq(uploads.workspaceId, getAuth(req).workspaceId))
       .orderBy(desc(uploads.createdAt))
       .limit(20);
 
@@ -80,13 +81,14 @@ uploadRouter.get(
 uploadRouter.get(
   "/:id",
   asyncHandler(async (req, res) => {
+    const uploadId = uuidSchema.parse(req.params.id);
     const [row] = await db
       .select()
       .from(uploads)
-      .where(eq(uploads.id, req.params.id))
+      .where(eq(uploads.id, uploadId))
       .limit(1);
 
-    if (!row || row.workspaceId !== req.auth!.workspaceId) {
+    if (!row || row.workspaceId !== getAuth(req).workspaceId) {
       throw notFound("Riwayat unggahan tidak ditemukan.");
     }
 

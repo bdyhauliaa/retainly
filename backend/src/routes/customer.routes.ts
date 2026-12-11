@@ -1,21 +1,12 @@
 import { Router } from "express";
 import { pool } from "../db/client";
-import { asyncHandler, requireAuth } from "../middleware";
+import { asyncHandler, getAuth, requireAuth } from "../middleware";
 import { notFound } from "../utils/http";
+import { paginationSchema, uuidSchema } from "../utils/validation";
 
 export const customerRouter = Router();
 
 customerRouter.use(requireAuth);
-
-const SEGMENTS = [
-  "Champions",
-  "Loyal",
-  "Potential",
-  "At Risk",
-  "Hibernating",
-];
-
-const CHURN_STATUSES = ["active", "at-risk", "churn"];
 
 const mapCustomer = (row: Record<string, unknown>) => ({
   id: row.id,
@@ -41,13 +32,20 @@ const mapCustomer = (row: Record<string, unknown>) => ({
 customerRouter.get(
   "/",
   asyncHandler(async (req, res) => {
-    const workspaceId = req.auth!.workspaceId;
-    const page = Math.max(1, Number(req.query.page) || 1);
-    const pageSize = Math.min(100, Math.max(5, Number(req.query.pageSize) || 20));
-    const search = String(req.query.q ?? "").trim();
-    const segment = String(req.query.segment ?? "").trim();
-    const status = String(req.query.status ?? "").trim();
-    const sort = String(req.query.sort ?? "spend").trim();
+    const workspaceId = getAuth(req).workspaceId;
+    const {
+      page,
+      pageSize,
+      q: search,
+      segment,
+      status,
+      sort,
+    } = paginationSchema.parse({
+      ...req.query,
+      q: req.query.q || undefined,
+      segment: req.query.segment || undefined,
+      status: req.query.status || undefined,
+    });
 
     const conditions = ["workspace_id = $1"];
     const params: unknown[] = [workspaceId];
@@ -59,12 +57,12 @@ customerRouter.get(
       );
     }
 
-    if (SEGMENTS.includes(segment)) {
+    if (segment) {
       params.push(segment);
       conditions.push(`segment = $${params.length}`);
     }
 
-    if (CHURN_STATUSES.includes(status)) {
+    if (status) {
       params.push(status);
       conditions.push(`churn_status = $${params.length}`);
     }
@@ -106,11 +104,12 @@ customerRouter.get(
 customerRouter.get(
   "/:id",
   asyncHandler(async (req, res) => {
-    const workspaceId = req.auth!.workspaceId;
+    const workspaceId = getAuth(req).workspaceId;
+    const customerId = uuidSchema.parse(req.params.id);
 
     const customerResult = await pool.query(
       `select * from customers where id = $1 and workspace_id = $2`,
-      [req.params.id, workspaceId]
+      [customerId, workspaceId]
     );
 
     if (customerResult.rows.length === 0) {
@@ -123,7 +122,7 @@ customerRouter.get(
        where customer_id = $1 and workspace_id = $2
        order by order_date desc
        limit 50`,
-      [req.params.id, workspaceId]
+      [customerId, workspaceId]
     );
 
     const customer = mapCustomer(customerResult.rows[0]);

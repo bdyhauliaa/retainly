@@ -14,6 +14,11 @@ export interface CleanResult {
   rowCount: number;
   discarded: number;
   errors: { row: number; reason: string }[];
+  warnings: { row: number; reason: string }[];
+  errorCounts: Record<string, number>;
+  warningCounts: Record<string, number>;
+  errorTotal: number;
+  warningTotal: number;
 }
 
 export interface CustomerAggregate {
@@ -39,7 +44,6 @@ export interface ScoredCustomer extends CustomerAggregate {
 export interface ChurnCustomer extends ScoredCustomer {
   churnStatus: ChurnStatus;
   daysSinceLast: number;
-  intervalDays: number;
 }
 
 export interface ValuedCustomer extends ChurnCustomer {
@@ -57,4 +61,9 @@ export interface ImportSummary {
   customers: number;
   referenceDate: string;
   errors: { row: number; reason: string }[];
+  warnings: { row: number; reason: string }[];
+  errorCounts: Record<string, number>;
+  warningCounts: Record<string, number>;
+  errorTotal: number;
+  warningTotal: number;
 }

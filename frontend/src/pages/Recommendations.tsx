@@ -1,21 +1,44 @@
-import { useEffect, useState } from "react";
-import { SegmentBadge } from "../components/Badges";
-import { ErrorNote, PageHeader, Spinner } from "../components/Ui";
+import { useEffect, useMemo, useState } from "react";
+import { Link } from "react-router-dom";
+import { ChurnBadge, SegmentBadge } from "../components/Badges";
+import {
+  ErrorNote,
+  PageHeader,
+  Spinner,
+  Toast,
+} from "../components/Ui";
 import { api } from "../lib/api";
 import { numberId } from "../lib/format";
-import type { Recommendation } from "../types";
+import type { RecommendationsResponse } from "../types";
 
 export function Recommendations() {
-  const [items, setItems] = useState<Recommendation[] | null>(null);
+  const [data, setData] = useState<RecommendationsResponse | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [downloading, setDownloading] = useState<string | null>(null);
+  const [active, setActive] = useState("Semua");
+  const [toast, setToast] = useState<string | null>(null);
 
   useEffect(() => {
     api
-      .get<{ items: Recommendation[] }>("/recommendations")
-      .then((data) => setItems(data.items))
+      .get<RecommendationsResponse>("/recommendations")
+      .then(setData)
       .catch((err: Error) => setError(err.message));
   }, []);
+
+  const segments = useMemo(
+    () => (data ? ["Semua", ...data.items.map((item) => item.segment)] : ["Semua"]),
+    [data]
+  );
+
+  const filtered = useMemo(
+    () =>
+      data
+        ? active === "Semua"
+          ? data.items
+          : data.items.filter((item) => item.segment === active)
+        : [],
+    [data, active]
+  );
 
   const handleExport = async (segment: string) => {
     setDownloading(segment);
@@ -27,74 +50,163 @@ export function Recommendations() {
         `/recommendations/export?segment=${encodeURIComponent(segment)}`,
         `retainly-${safe}.csv`
       );
+      setToast(`Daftar kontak ${segment} berhasil diunduh.`);
     } catch (err) {
-      setError(err instanceof Error ? err.message : "Gagal mengekspor data");
+      setError(err instanceof Error ? err.message : "Gagal mengekspor");
     } finally {
       setDownloading(null);
     }
   };
 
-  if (error && !items) return <ErrorNote message={error} />;
-  if (!items) return <Spinner />;
+  const handleCopy = async (template: string) => {
+    try {
+      await navigator.clipboard.writeText(template);
+      setToast("Template pesan disalin.");
+    } catch {
+      setError("Browser tidak mengizinkan penyalinan otomatis.");
+    }
+  };
+
+  if (error && !data) return <ErrorNote message={error} />;
+  if (!data) return <Spinner />;
 
   return (
     <>
       <PageHeader
-        title="Rekomendasi retensi"
-        description="Setiap segmen punya satu tindakan yang jelas. Unduh daftar kontak dan template pesan untuk dijalankan lewat WhatsApp."
+        title="Rekomendasi"
+        description="Aturan pesan siap pakai untuk setiap segmen dan status churn."
+        action={
+          <span className="rounded-full bg-soft px-3 py-1.5 text-[10.5px] font-semibold text-muted">
+            {numberId(data.items.length)} aturan segmen
+          </span>
+        }
       />
 
       {error ? (
-        <div className="mb-4">
+        <div className="mb-3">
           <ErrorNote message={error} />
         </div>
       ) : null}
 
-      <div className="grid gap-4 lg:grid-cols-2">
-        {items.map((item) => (
-          <div key={item.id} className="card flex flex-col p-5">
-            <div className="flex items-start justify-between gap-3">
-              <div>
-                <SegmentBadge segment={item.segment} />
-                <h2 className="mt-2 text-base font-semibold text-slate-900">
-                  {item.title}
-                </h2>
-                <p className="text-xs text-slate-500">
-                  {numberId(item.customers)} pelanggan di segmen ini ·{" "}
-                  {item.channel}
-                </p>
-              </div>
-              <span className="rounded-full bg-slate-100 px-2 py-1 text-[10px] font-semibold uppercase tracking-wide text-slate-500">
-                Prioritas {item.priority}
+      <div className="no-scrollbar mb-4 flex gap-1.5 overflow-x-auto">
+        {segments.map((segment) => (
+          <button
+            key={segment}
+            type="button"
+            onClick={() => setActive(segment)}
+            className={`whitespace-nowrap rounded-full border px-3 py-1.5 text-[10.5px] font-semibold transition ${
+              active === segment
+                ? "border-royal bg-royal text-white"
+                : "border-line bg-white text-muted hover:border-lineStrong hover:text-ink"
+            }`}
+          >
+            {segment}
+          </button>
+        ))}
+      </div>
+
+      <div className="grid gap-3 md:grid-cols-2 xl:grid-cols-3">
+        {filtered.map((item) => (
+          <div key={item.id} className="card card-hover flex flex-col p-5">
+            <div className="flex items-start justify-between gap-2">
+              <SegmentBadge segment={item.segment} />
+              <span className="text-[10px] text-muted">
+                {numberId(item.customers)} pelanggan
               </span>
             </div>
 
-            <p className="mt-3 text-sm text-slate-600">{item.action}</p>
+            <h2 className="mt-3 font-display text-[15px] font-bold leading-snug text-ink">
+              {item.title}
+            </h2>
+            <p className="mt-1.5 text-[11px] leading-relaxed text-muted">{item.action}</p>
 
-            <div className="mt-4 rounded-lg border border-slate-200 bg-slate-50 p-3">
-              <p className="text-[10px] font-semibold uppercase tracking-wide text-slate-500">
-                Template pesan
+            <div className="mt-3 rounded-xl border border-line bg-[#F4F1E8] px-3.5 py-3">
+              <p className="text-[9px] font-semibold uppercase tracking-[0.08em] text-muted">
+                Template {item.channel}
               </p>
-              <p className="mt-1 text-xs leading-relaxed text-slate-600">
-                {item.template}
+              <p className="mt-1.5 text-[10.5px] italic leading-relaxed text-[#4F5A51]">
+                “{item.template}”
               </p>
             </div>
 
-            <div className="mt-auto pt-4">
+            <div className="mt-auto flex gap-2 pt-4">
               <button
                 type="button"
-                className="btn-primary w-full"
+                className="btn-secondary flex-1"
+                onClick={() => handleCopy(item.template)}
+              >
+                Salin
+              </button>
+              <button
+                type="button"
+                className="btn-primary flex-1"
                 onClick={() => handleExport(item.segment)}
                 disabled={downloading === item.segment || item.customers === 0}
               >
-                {downloading === item.segment
-                  ? "Menyiapkan file…"
-                  : "Unduh daftar kontak (CSV)"}
+                {downloading === item.segment ? "Menyiapkan…" : "Ekspor kontak"}
               </button>
             </div>
           </div>
         ))}
       </div>
+
+      {data.churnRules.length > 0 ? (
+        <div className="mt-7">
+          <div className="mb-3 flex flex-wrap items-baseline justify-between gap-2">
+            <div>
+              <h2 className="font-display text-[16px] font-bold text-ink">Aturan churn</h2>
+              <p className="mt-0.5 text-[10.5px] text-muted">
+                Diprioritaskan di atas aturan segmen saat pelanggan sudah berisiko.
+              </p>
+            </div>
+          </div>
+
+          <div className="grid gap-3 md:grid-cols-2">
+            {data.churnRules.map((rule) => (
+              <div key={rule.status} className="card card-hover flex flex-col p-5">
+                <div className="flex items-start justify-between gap-2">
+                  <ChurnBadge status={rule.status} />
+                  <span className="text-[10px] text-muted">
+                    {numberId(rule.customers)} pelanggan
+                  </span>
+                </div>
+
+                <h3 className="mt-3 font-display text-[15px] font-bold text-ink">
+                  {rule.title}
+                </h3>
+                <p className="mt-1.5 text-[11px] leading-relaxed text-muted">{rule.action}</p>
+
+                <div className="mt-3 rounded-xl border border-line bg-[#F4F1E8] px-3.5 py-3">
+                  <p className="text-[9px] font-semibold uppercase tracking-[0.08em] text-muted">
+                    Template {rule.channel}
+                  </p>
+                  <p className="mt-1.5 text-[10.5px] italic leading-relaxed text-[#4F5A51]">
+                    “{rule.template}”
+                  </p>
+                </div>
+
+                <div className="mt-auto flex gap-2 pt-4">
+                  <button
+                    type="button"
+                    className="btn-secondary flex-1"
+                    onClick={() => handleCopy(rule.template)}
+                  >
+                    Salin
+                  </button>
+                  <Link
+                    to={`/customers?status=${rule.status}`}
+                    className="btn-primary flex-1"
+                  >
+                    Lihat pelanggan
+                  </Link>
+                </div>
+              </div>
+            ))}
+          </div>
+        </div>
+      ) : null}
+
+      {toast ? <Toast message={toast} onClose={() => setToast(null)} /> : null}
     </>
   );
 }

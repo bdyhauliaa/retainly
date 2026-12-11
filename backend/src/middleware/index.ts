@@ -1,6 +1,8 @@
 import type { ErrorRequestHandler, Request, RequestHandler } from "express";
 import jwt from "jsonwebtoken";
+import { ZodError } from "zod";
 import { env } from "../config/env";
+import type { AuthPayload } from "../types/auth";
 import { HttpError, unauthorized } from "../utils/http";
 
 export const asyncHandler =
@@ -38,26 +40,88 @@ export const requireAuth: RequestHandler = (
   }
 };
 
+/**
+ * Mengambil data auth yang sudah dijamin oleh requireAuth.
+ * Menghindari non-null assertion di setiap handler route.
+ */
+export const getAuth = (req: Request): AuthPayload => {
+  if (!req.auth) {
+    throw unauthorized();
+  }
+  return req.auth;
+};
+
+const sendError = (
+  res: Parameters<ErrorRequestHandler>[2],
+  status: number,
+  message: string,
+  details?: unknown
+) => {
+  res.status(status).json({
+    error: message,
+    ...(details !== undefined ? { details } : {}),
+  });
+};
+
 export const errorHandler: ErrorRequestHandler = (err, _req, res, _next) => {
   if (err instanceof HttpError) {
-    res.status(err.status).json({ error: err.message });
+    sendError(res, err.status, err.message, err.details);
     return;
   }
 
-  if (err && typeof err === "object" && "code" in err) {
+  if (err instanceof ZodError) {
+    sendError(
+      res,
+      400,
+      "Data permintaan tidak valid",
+      err.issues.map((issue) => ({
+        path: issue.path.join("."),
+        message: issue.message,
+      }))
+    );
+    return;
+  }
+
+  if (err && typeof err === "object") {
+    const type = (err as { type?: string }).type;
     const code = (err as { code?: string }).code;
+
+    if (type === "entity.parse.failed") {
+      sendError(res, 400, "Format JSON tidak valid");
+      return;
+    }
+    if (type === "entity.too.large") {
+      sendError(res, 413, "Payload terlalu besar");
+      return;
+    }
     if (code === "LIMIT_FILE_SIZE") {
-      res.status(413).json({ error: "Ukuran file maksimal 20 MB" });
+      sendError(res, 413, "Ukuran file maksimal 20 MB");
+      return;
+    }
+    if (code === "LIMIT_UNEXPECTED_FILE") {
+      sendError(res, 400, "Field file tidak sesuai. Gunakan field 'file'.");
+      return;
+    }
+    if (code === "22P02") {
+      sendError(res, 400, "Format ID tidak valid");
       return;
     }
     if (code === "23505") {
-      res.status(409).json({ error: "Data sudah ada. Gunakan nilai lain." });
+      sendError(res, 409, "Data sudah ada. Gunakan nilai lain.");
+      return;
+    }
+    if (code === "23503") {
+      sendError(res, 400, "Referensi data tidak valid");
+      return;
+    }
+    if (code === "23514") {
+      sendError(res, 400, "Nilai melanggar aturan data");
       return;
     }
   }
 
   console.error(err);
-  res.status(500).json({ error: "Terjadi kesalahan di server" });
+  sendError(res, 500, "Terjadi kesalahan di server");
 };
 
 export const notFoundHandler: RequestHandler = (_req, res) => {

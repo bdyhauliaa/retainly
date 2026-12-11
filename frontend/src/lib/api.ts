@@ -30,7 +30,10 @@ async function request<T>(path: string, options: RequestInit = {}): Promise<T> {
 
   const response = await fetch(`/api${path}`, { ...options, headers });
 
-  if (response.status === 401) {
+  // 401 dari login/register berarti kredensial salah, bukan sesi kedaluwarsa.
+  const isAuthEndpoint = path.startsWith("/auth/");
+
+  if (response.status === 401 && token && !isAuthEndpoint) {
     clearToken();
     if (!window.location.pathname.startsWith("/login")) {
       window.location.href = "/login";
@@ -56,6 +59,8 @@ export const api = {
   get: <T>(path: string) => request<T>(path),
   post: <T>(path: string, body?: unknown) =>
     request<T>(path, { method: "POST", body: JSON.stringify(body ?? {}) }),
+  patch: <T>(path: string, body?: unknown) =>
+    request<T>(path, { method: "PATCH", body: JSON.stringify(body ?? {}) }),
   upload: <T>(path: string, form: FormData) =>
     request<T>(path, { method: "POST", body: form }),
   download: async (path: string, filename: string): Promise<void> => {
