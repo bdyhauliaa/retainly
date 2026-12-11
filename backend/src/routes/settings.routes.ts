@@ -1,12 +1,9 @@
 import { Router } from "express";
 import { z } from "zod";
 import { pool } from "../db/client";
-import {
-  DEFAULT_SETTINGS,
-  type WorkspaceSettings,
-} from "../db/schema";
-import { asyncHandler, requireAuth } from "../middleware";
+import { asyncHandler, getAuth, requireAuth } from "../middleware";
 import { recomputeCustomerAnalytics } from "../services/analytics/recompute";
+import { normalizeSettings } from "../services/workspace-settings";
 import { forbidden, notFound } from "../utils/http";
 
 export const settingsRouter = Router();
@@ -37,31 +34,24 @@ const settingsSchema = z
     message: "Minimal satu field settings harus diisi",
   });
 
-const mergeSettings = (
-  settings: Partial<WorkspaceSettings> | null | undefined
-): WorkspaceSettings => ({
-  ...DEFAULT_SETTINGS,
-  ...(settings ?? {}),
-});
-
 settingsRouter.get(
   "/",
   asyncHandler(async (req, res) => {
     const [workspace] = (
       await pool.query(
         "select owner_id, settings from workspaces where id = $1 limit 1",
-        [req.auth!.workspaceId]
+        [getAuth(req).workspaceId]
       )
     ).rows;
 
     if (!workspace) {
       throw notFound("Workspace tidak ditemukan.");
     }
-    if (workspace.owner_id !== req.auth!.userId) {
+    if (workspace.owner_id !== getAuth(req).userId) {
       throw forbidden("Hanya owner workspace yang dapat melihat settings.");
     }
 
-    res.json({ settings: mergeSettings(workspace.settings) });
+    res.json({ settings: normalizeSettings(workspace.settings) });
   })
 );
 
@@ -77,29 +67,29 @@ settingsRouter.patch(
       const [workspace] = (
         await client.query(
           "select owner_id, settings from workspaces where id = $1 for update",
-          [req.auth!.workspaceId]
+          [getAuth(req).workspaceId]
         )
       ).rows;
 
       if (!workspace) {
         throw notFound("Workspace tidak ditemukan.");
       }
-      if (workspace.owner_id !== req.auth!.userId) {
+      if (workspace.owner_id !== getAuth(req).userId) {
         throw forbidden("Hanya owner workspace yang dapat mengubah settings.");
       }
 
       const settings = {
-        ...mergeSettings(workspace.settings),
+        ...normalizeSettings(workspace.settings),
         ...patch,
       };
 
       await client.query(
         "update workspaces set settings = $1::jsonb where id = $2",
-        [JSON.stringify(settings), req.auth!.workspaceId]
+        [JSON.stringify(settings), getAuth(req).workspaceId]
       );
 
       const recomputedCustomers = await recomputeCustomerAnalytics(
-        req.auth!.workspaceId,
+        getAuth(req).workspaceId,
         settings,
         client
       );

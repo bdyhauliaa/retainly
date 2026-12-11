@@ -1,7 +1,8 @@
 import { Router } from "express";
 import { pool } from "../db/client";
-import { asyncHandler, requireAuth } from "../middleware";
+import { asyncHandler, getAuth, requireAuth } from "../middleware";
 import { MIN_OBSERVATION_MONTHS } from "../services/analytics/clv";
+import { normalizeSettings } from "../services/workspace-settings";
 import { notFound } from "../utils/http";
 
 export const clvRouter = Router();
@@ -20,7 +21,7 @@ const BUCKETS = [
 clvRouter.get(
   "/",
   asyncHandler(async (req, res) => {
-    const workspaceId = req.auth!.workspaceId;
+    const workspaceId = getAuth(req).workspaceId;
 
     const [workspace] = (
       await pool.query(
@@ -33,12 +34,8 @@ clvRouter.get(
       throw notFound("Workspace tidak ditemukan.");
     }
 
-    const rawMargin = Number(workspace.settings?.clvMargin);
-    const rawLifespan = Number(workspace.settings?.clvLifespanMonths);
-    const margin =
-      Number.isFinite(rawMargin) && rawMargin >= 0 ? rawMargin : 0.3;
-    const lifespanMonths =
-      Number.isFinite(rawLifespan) && rawLifespan > 0 ? rawLifespan : 12;
+    const { clvMargin: margin, clvLifespanMonths: lifespanMonths } =
+      normalizeSettings(workspace.settings);
 
     const result = await pool.query(
       `select

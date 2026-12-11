@@ -6,7 +6,7 @@ import { z } from "zod";
 import { env } from "../config/env";
 import { db } from "../db/client";
 import { DEFAULT_SETTINGS, recommendations, users, workspaces } from "../db/schema";
-import { asyncHandler, requireAuth } from "../middleware";
+import { asyncHandler, getAuth, requireAuth } from "../middleware";
 import { RECOMMENDATION_RULES } from "../services/recommendation";
 import { badRequest, unauthorized } from "../utils/http";
 
@@ -129,13 +129,13 @@ authRouter.get(
     const [user] = await db
       .select({ id: users.id, email: users.email })
       .from(users)
-      .where(eq(users.id, req.auth!.userId))
+      .where(eq(users.id, getAuth(req).userId))
       .limit(1);
 
     const [workspace] = await db
       .select({ id: workspaces.id, name: workspaces.name })
       .from(workspaces)
-      .where(eq(workspaces.id, req.auth!.workspaceId))
+      .where(eq(workspaces.id, getAuth(req).workspaceId))
       .limit(1);
 
     if (!user || !workspace) {

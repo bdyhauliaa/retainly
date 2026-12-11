@@ -8,6 +8,13 @@ export function assignClv(
   margin = 0.3,
   lifespanMonths = 12
 ): ValuedCustomer[] {
+  const safeMargin =
+    Number.isFinite(margin) && margin >= 0 ? Math.min(1, margin) : 0.3;
+  const safeLifespanMonths =
+    Number.isFinite(lifespanMonths) && lifespanMonths > 0
+      ? lifespanMonths
+      : 12;
+
   return customers.map((customer) => {
     const observedMonths = Math.max(
       1,
@@ -21,8 +28,8 @@ export function assignClv(
     const clvEstimate = Math.round(
       averageOrderValue *
         ordersPerYear *
-        margin *
-        (lifespanMonths / 12)
+        safeMargin *
+        (safeLifespanMonths / 12)
     );
 
     return {

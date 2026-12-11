@@ -30,8 +30,12 @@ const chunks = <T>(items: T[], size: number): T[][] => {
   return result;
 };
 
-const maxDate = (values: string[]): string =>
-  values.reduce((latest, value) => (value > latest ? value : latest), values[0]);
+const maxDate = (values: string[]): string => {
+  if (values.length === 0) {
+    return new Date().toISOString().slice(0, 10);
+  }
+  return values.reduce((latest, value) => (value > latest ? value : latest));
+};
 
 export function buildProfiles(
   cleanedOrders: CleanOrder[],
@@ -57,14 +61,19 @@ export function buildProfiles(
     const sorted = [...entry.orders].sort((a, b) =>
       a.orderDate.localeCompare(b.orderDate)
     );
+    const firstOrder = sorted[0];
+    const lastOrder = sorted[sorted.length - 1];
+
+    if (!firstOrder || !lastOrder) continue;
+
     const totalSpend = sorted.reduce((sum, order) => sum + order.total, 0);
 
     aggregates.push({
       externalId,
       name: entry.name,
       phone: entry.phone,
-      firstOrderAt: sorted[0].orderDate,
-      lastOrderAt: sorted[sorted.length - 1].orderDate,
+      firstOrderAt: firstOrder.orderDate,
+      lastOrderAt: lastOrder.orderDate,
       ordersCount: sorted.length,
       totalSpend,
     });
@@ -141,6 +150,10 @@ export async function importTransactions(
         errorSummary: cleaned.errors,
       })
       .returning({ id: uploads.id });
+
+    if (!upload) {
+      throw new Error("Gagal mencatat riwayat unggahan.");
+    }
 
     const insertedCustomers: { id: string; externalId: string }[] = [];
 

@@ -1,6 +1,7 @@
 import { Router } from "express";
 import { pool } from "../db/client";
-import { asyncHandler, requireAuth } from "../middleware";
+import { asyncHandler, getAuth, requireAuth } from "../middleware";
+import { normalizeSettings } from "../services/workspace-settings";
 import { notFound } from "../utils/http";
 
 export const churnRouter = Router();
@@ -20,7 +21,7 @@ const mapRiskCustomer = (row: Record<string, unknown>) => ({
 churnRouter.get(
   "/summary",
   asyncHandler(async (req, res) => {
-    const workspaceId = req.auth!.workspaceId;
+    const workspaceId = getAuth(req).workspaceId;
 
     const [workspace] = (
       await pool.query(
@@ -33,11 +34,9 @@ churnRouter.get(
       throw notFound("Workspace tidak ditemukan.");
     }
 
-    const rawMultiplier = Number(workspace.settings?.churnMultiplier);
-    const thresholdMultiplier =
-      Number.isFinite(rawMultiplier) && rawMultiplier >= 1
-        ? rawMultiplier
-        : 2;
+    const { churnMultiplier: thresholdMultiplier } = normalizeSettings(
+      workspace.settings
+    );
 
     const countsResult = await pool.query(
       `select churn_status, count(*)::int as customers
