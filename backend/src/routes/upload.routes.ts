@@ -1,4 +1,4 @@
-import { Router } from "express";
+import { Router, type RequestHandler } from "express";
 import { desc, eq, sql } from "drizzle-orm";
 import fs from "node:fs";
 import path from "node:path";
@@ -18,6 +18,18 @@ uploadRouter.use(requireAuth);
 const templatePath = () =>
   path.resolve(process.cwd(), "data", "samples", "template_transaksi.csv");
 
+const samplePath = () =>
+  path.resolve(process.cwd(), "data", "samples", "sample_retainly.csv");
+
+const sendCsv = (res: Parameters<RequestHandler>[1], filePath: string, filename: string) => {
+  res.setHeader("Content-Type", "text/csv; charset=utf-8");
+  res.setHeader(
+    "Content-Disposition",
+    `attachment; filename="${filename}"`
+  );
+  res.send("\uFEFF" + fs.readFileSync(filePath, "utf-8"));
+};
+
 uploadRouter.get(
   "/template",
   asyncHandler(async (_req, res) => {
@@ -27,12 +39,20 @@ uploadRouter.get(
       throw notFound("Template belum tersedia di server.");
     }
 
-    res.setHeader("Content-Type", "text/csv; charset=utf-8");
-    res.setHeader(
-      "Content-Disposition",
-      'attachment; filename="template_transaksi.csv"'
-    );
-    res.send("\uFEFF" + fs.readFileSync(filePath, "utf-8"));
+    sendCsv(res, filePath, "template_transaksi.csv");
+  })
+);
+
+uploadRouter.get(
+  "/sample",
+  asyncHandler(async (_req, res) => {
+    const filePath = samplePath();
+
+    if (!fs.existsSync(filePath)) {
+      throw notFound("Contoh CSV belum tersedia di server.");
+    }
+
+    sendCsv(res, filePath, "sample_retainly.csv");
   })
 );
 

@@ -103,6 +103,15 @@ Authorization: Bearer <token>
 GET /api/uploads/template
 ```
 
+### Unduh contoh CSV
+
+```http
+GET /api/uploads/sample
+Authorization: Bearer <token>
+```
+
+Mengunduh `sample_retainly.csv` (16 pelanggan, 53 order) yang siap diimpor.
+
 ### Upload dan proses
 
 ```http
