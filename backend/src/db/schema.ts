@@ -42,6 +42,10 @@ export const workspaces = pgTable("workspaces", {
     .$type<WorkspaceSettings>()
     .notNull()
     .default(DEFAULT_SETTINGS),
+  plan: text("plan").notNull().default("growth"),
+  planStartedAt: timestamp("plan_started_at", { withTimezone: true })
+    .defaultNow()
+    .notNull(),
   createdAt: timestamp("created_at", { withTimezone: true })
     .defaultNow()
     .notNull(),

@@ -1,9 +1,9 @@
-import { useCallback, useRef, useState, type DragEvent } from "react";
+import { useCallback, useEffect, useRef, useState, type DragEvent } from "react";
 import { Link } from "react-router-dom";
 import { ErrorNote, PageHeader } from "../components/Ui";
-import { api } from "../lib/api";
+import { api, ApiError } from "../lib/api";
 import { numberId, shortDate } from "../lib/format";
-import type { ImportSummary } from "../types";
+import type { BillingResponse, ImportSummary } from "../types";
 
 type ResultTab = "summary" | "errors" | "warnings";
 
@@ -182,10 +182,26 @@ export function Import() {
   const [dragging, setDragging] = useState(false);
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  const [planLimit, setPlanLimit] = useState(false);
+  const [billing, setBilling] = useState<BillingResponse | null>(null);
   const [summary, setSummary] = useState<ImportSummary | null>(null);
   const [resultTab, setResultTab] = useState<ResultTab>("summary");
   const [preview, setPreview] = useState<CsvPreview | null>(null);
   const [mapping, setMapping] = useState<Partial<Record<MappingField, string>>>({});
+
+  const loadBilling = useCallback(() => {
+    api
+      .get<BillingResponse>("/billing")
+      .then((data) => setBilling(data))
+      .catch(() => undefined);
+  }, []);
+
+  useEffect(() => {
+    loadBilling();
+  }, [loadBilling]);
+
+  const currentPlan =
+    billing?.plans.find((plan) => plan.id === billing.currentPlanId) ?? null;
 
   const autoMap = (headers: string[]) => {
     const next: Partial<Record<MappingField, string>> = {};
@@ -228,6 +244,7 @@ export function Import() {
 
   const pickFile = (next: File | null) => {
     setError(null);
+    setPlanLimit(false);
     setSummary(null);
     setFile(next);
     setPreview(null);
@@ -282,6 +299,7 @@ export function Import() {
     }
     setLoading(true);
     setError(null);
+    setPlanLimit(false);
 
     try {
       const form = new FormData();
@@ -295,7 +313,14 @@ export function Import() {
       setResultTab(
         result.errorTotal > 0 ? "errors" : result.warningTotal > 0 ? "warnings" : "summary"
       );
+      loadBilling();
     } catch (err) {
+      const details = err instanceof ApiError ? err.details : undefined;
+      const isPlanLimit =
+        typeof details === "object" &&
+        details !== null &&
+        (details as { code?: string }).code === "PLAN_LIMIT";
+      setPlanLimit(isPlanLimit);
       setError(err instanceof Error ? err.message : "Gagal mengunggah");
     } finally {
       setLoading(false);
@@ -324,7 +349,45 @@ export function Import() {
         }
       />
 
-      {error ? <ErrorNote message={error} /> : null}
+      {billing && currentPlan ? (
+        <div className="mb-4 flex flex-wrap items-center justify-between gap-2 rounded-2xl border border-line bg-white/70 px-4 py-3 text-[10.5px] text-muted">
+          <span>
+            Paket aktif{" "}
+            <strong className="font-semibold text-ink">{currentPlan.name}</strong>{" "}
+            · batas {numberId(currentPlan.maxCustomers)} pelanggan ·{" "}
+            {currentPlan.maxUploadsPerMonth === null
+              ? `unggah CSV tak dibatasi (${numberId(billing.usage.uploadsThisMonth)} unggahan bulan ini)`
+              : `${numberId(billing.usage.uploadsThisMonth)} / ${numberId(currentPlan.maxUploadsPerMonth)} unggahan bulan ini`}
+          </span>
+          <Link
+            to="/pricing"
+            className="text-[10.5px] font-semibold text-forest hover:underline"
+          >
+            Lihat Paket & Harga →
+          </Link>
+        </div>
+      ) : null}
+
+      {error ? (
+        <div className="mb-4">
+          {planLimit ? (
+            <div className="flex flex-wrap items-center gap-3 rounded-xl border border-[#E8C9C6] bg-[#F7E3E1] px-4 py-3 text-[11.5px] text-[#B42318]">
+              <svg className="h-4 w-4 shrink-0" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2}>
+                <path strokeLinecap="round" strokeLinejoin="round" d="M12 9v4m0 4h.01M10.3 3.9 2.4 17.4A2 2 0 0 0 4.1 20h15.8a2 2 0 0 0 1.7-2.6L13.7 3.9a2 2 0 0 0-3.4 0Z" />
+              </svg>
+              <span className="flex-1">{error}</span>
+              <Link
+                to="/pricing"
+                className="rounded-lg border border-[#D9B3AF] bg-white px-2.5 py-1 text-[10.5px] font-semibold text-[#B42318]"
+              >
+                Lihat Paket & Harga
+              </Link>
+            </div>
+          ) : (
+            <ErrorNote message={error} />
+          )}
+        </div>
+      ) : null}
 
       <div className="mb-4 flex flex-wrap items-center gap-2 rounded-2xl border border-line bg-white/70 px-4 py-3">
         {STEPS.map((step, index) => {

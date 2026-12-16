@@ -57,8 +57,13 @@ authRouter.post(
           name: body.workspaceName,
           ownerId: user.id,
           settings: DEFAULT_SETTINGS,
+          plan: "free",
         })
-        .returning({ id: workspaces.id, name: workspaces.name });
+        .returning({
+          id: workspaces.id,
+          name: workspaces.name,
+          plan: workspaces.plan,
+        });
 
       await tx.insert(recommendations).values(
         RECOMMENDATION_RULES.map((rule) => ({
@@ -105,7 +110,7 @@ authRouter.post(
     }
 
     const [workspace] = await db
-      .select({ id: workspaces.id, name: workspaces.name })
+      .select({ id: workspaces.id, name: workspaces.name, plan: workspaces.plan })
       .from(workspaces)
       .where(eq(workspaces.ownerId, user.id))
       .limit(1);
@@ -133,7 +138,7 @@ authRouter.get(
       .limit(1);
 
     const [workspace] = await db
-      .select({ id: workspaces.id, name: workspaces.name })
+      .select({ id: workspaces.id, name: workspaces.name, plan: workspaces.plan })
       .from(workspaces)
       .where(eq(workspaces.id, getAuth(req).workspaceId))
       .limit(1);

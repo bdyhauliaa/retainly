@@ -35,6 +35,11 @@ const SECONDARY: NavItem[] = [
     label: "Pengaturan",
     icon: "M12 15a3 3 0 1 0 0-6 3 3 0 0 0 0 6Zm0-11 1.2 2.1 2.4.6 2-1.4 2.1 3.6-1.6 1.9.3 2.4 1.9 1.6-2.1 3.6-2.4-.6-1.8 1.6L12 21l-1.9-1.6-2.4.6-2.1-3.6 1.9-1.6.3-2.4-1.6-1.9 2.1-3.6 2 1.4 2.4-.6L12 4Z",
   },
+  {
+    to: "/pricing",
+    label: "Paket & Harga",
+    icon: "M4 7h16v10H4zM4 11h16M8 15h3",
+  },
 ];
 
 const GROUPS: { label: string; items: NavItem[] }[] = [
@@ -58,6 +63,11 @@ const NavIcon = ({ path }: { path: string }) => (
 function isActivePath(pathname: string, to: string) {
   return to === "/" ? pathname === "/" : pathname.startsWith(to);
 }
+
+const planName = (plan: string | undefined) => {
+  const value = plan || "growth";
+  return value.charAt(0).toUpperCase() + value.slice(1);
+};
 
 function Brand() {
   return (
@@ -137,6 +147,9 @@ function DrawerNav({ onNavigate }: { onNavigate: () => void }) {
               {workspace?.name ?? "Workspace"}
             </p>
             <p className="truncate text-[9.5px] text-muted">{email}</p>
+            <span className="mt-1 inline-flex rounded-full bg-limeSoft px-2 py-0.5 text-[9px] font-semibold text-forest">
+              Paket {planName(workspace?.plan)}
+            </span>
           </div>
         </div>
         <button
@@ -271,7 +284,9 @@ export function Layout() {
               <p className="max-w-[180px] truncate text-[11px] font-semibold leading-tight text-ink">
                 {workspace?.name ?? "Workspace"}
               </p>
-              <p className="text-[9px] uppercase tracking-[0.12em] text-muted">Owner</p>
+              <p className="text-[9px] uppercase tracking-[0.12em] text-muted">
+                Owner · Paket {planName(workspace?.plan)}
+              </p>
             </div>
             <span className="flex h-9 w-9 items-center justify-center rounded-full bg-[#EFB96B] text-[11px] font-bold text-[#3A2712]">
               {(workspace?.name ?? "R").slice(0, 1).toUpperCase()}

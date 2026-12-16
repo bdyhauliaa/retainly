@@ -2,10 +2,12 @@ const TOKEN_KEY = "retainly.token";
 
 export class ApiError extends Error {
   status: number;
+  details?: unknown;
 
-  constructor(message: string, status: number) {
+  constructor(message: string, status: number, details?: unknown) {
     super(message);
     this.status = status;
+    this.details = details;
     this.name = "ApiError";
   }
 }
@@ -43,9 +45,13 @@ async function request<T>(path: string, options: RequestInit = {}): Promise<T> {
 
   if (!response.ok) {
     const payload = (await response.json().catch(() => null)) as
-      | { error?: string }
+      | { error?: string; details?: unknown }
       | null;
-    throw new ApiError(payload?.error ?? "Terjadi kesalahan", response.status);
+    throw new ApiError(
+      payload?.error ?? "Terjadi kesalahan",
+      response.status,
+      payload?.details
+    );
   }
 
   if (response.status === 204) {
