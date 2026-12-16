@@ -1,0 +1,2 @@
+ALTER TABLE "workspaces" ADD COLUMN "plan" text DEFAULT 'growth' NOT NULL;--> statement-breakpoint
+ALTER TABLE "workspaces" ADD COLUMN "plan_started_at" timestamp with time zone DEFAULT now() NOT NULL;
