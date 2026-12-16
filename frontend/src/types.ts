@@ -1,6 +1,7 @@
 export interface Workspace {
   id: string;
   name: string;
+  plan: string;
 }
 
 export interface User {
@@ -224,4 +225,29 @@ export interface SettingsResponse {
 export interface UpdateSettingsResponse {
   settings: WorkspaceSettings;
   recomputedCustomers: number;
+}
+
+export type PlanId = "free" | "starter" | "growth" | "pro";
+
+export interface PlanDefinition {
+  id: PlanId;
+  name: string;
+  price: number;
+  tagline: string;
+  maxCustomers: number;
+  maxUploadsPerMonth: number | null;
+  features: string[];
+  recommended: boolean;
+}
+
+export interface BillingResponse {
+  mode: "demo";
+  currentPlanId: PlanId;
+  planStartedAt: string;
+  isOwner: boolean;
+  plans: PlanDefinition[];
+  usage: {
+    customers: number;
+    uploadsThisMonth: number;
+  };
 }

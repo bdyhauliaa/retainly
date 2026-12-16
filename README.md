@@ -34,6 +34,7 @@ Database Retainly berjalan di port **5434** agar tidak bentrok dengan proyek lai
 - **Pelanggan** — pencarian, filter segmen/status, detail 360 + riwayat transaksi
 - **Segmentasi & CLV** — filter segmen/status, RFM 5×5, status churn, distribusi CLV, retensi & kohort
 - **Rekomendasi** — aksi per segmen + export CSV kontak & template WhatsApp
+- **Paket & Harga** — katalog paket Free/Starter/Growth/Pro dengan aktivasi simulasi (mode demo, pembayaran belum aktif), meter penggunaan, dan batas unggahan/jumlah pelanggan saat impor
 
 ---
 
@@ -44,6 +45,7 @@ Database Retainly berjalan di port **5434** agar tidak bentrok dengan proyek lai
 | `demo_kecil.csv` | 211 | 80 |
 | `demo_sedang.csv` | 2.875 | 1.100 |
 | `demo_besar.csv` | 10.166 | 4.000 |
+| `sample_retainly.csv` | 53 | 16 |
 
 Seluruh data adalah **simulasi**, bukan data perusahaan nyata.
 

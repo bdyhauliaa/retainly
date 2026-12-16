@@ -8,6 +8,7 @@ import { Customers } from "./pages/Customers";
 import { Dashboard } from "./pages/Dashboard";
 import { Import } from "./pages/Import";
 import { Login } from "./pages/Login";
+import { Pricing } from "./pages/Pricing";
 import { Recommendations } from "./pages/Recommendations";
 import { Register } from "./pages/Register";
 import { Segments } from "./pages/Segments";
@@ -47,6 +48,7 @@ export function App() {
           <Route path="churn" element={<Churn />} />
           <Route path="clv" element={<Clv />} />
           <Route path="recommendations" element={<Recommendations />} />
+          <Route path="pricing" element={<Pricing />} />
           <Route path="settings" element={<Settings />} />
         </Route>
       </Route>
