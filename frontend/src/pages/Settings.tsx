@@ -1,6 +1,8 @@
 import { useEffect, useMemo, useState, type FormEvent } from "react";
+import { Link } from "react-router-dom";
 import { ErrorNote, PageHeader, Spinner, Toast } from "../components/Ui";
 import { api } from "../lib/api";
+import { useAuth } from "../lib/auth";
 import type {
   SettingsResponse,
   UpdateSettingsResponse,
@@ -23,6 +25,10 @@ const numberValue = (value: string): number =>
   Number(value.trim().replace(",", "."));
 
 export function Settings() {
+  const { workspace } = useAuth();
+  const planName = workspace?.plan
+    ? workspace.plan.charAt(0).toUpperCase() + workspace.plan.slice(1)
+    : "Growth";
   const [saved, setSaved] = useState<WorkspaceSettings | null>(null);
   const [form, setForm] = useState<FormState | null>(null);
   const [error, setError] = useState<string | null>(null);
@@ -126,7 +132,26 @@ export function Settings() {
       <PageHeader
         title="Pengaturan"
         description="Atur ambang churn dan asumsi CLV untuk seluruh analitik workspace."
+        action={
+          <Link to="/pricing" className="btn-secondary">
+            Paket & Harga
+          </Link>
+        }
       />
+
+      <div className="mb-3 flex flex-wrap items-center justify-between gap-2 rounded-2xl border border-line bg-white/70 px-4 py-3 text-[10.5px] text-muted">
+        <span>
+          Paket aktif{" "}
+          <strong className="font-semibold text-ink">{planName}</strong> · kelola
+          paket dan lihat batas penggunaan di halaman Paket & Harga.
+        </span>
+        <Link
+          to="/pricing"
+          className="font-semibold text-forest hover:underline"
+        >
+          Lihat paket →
+        </Link>
+      </div>
 
       <form onSubmit={handleSubmit}>
         {error ? (

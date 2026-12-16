@@ -53,6 +53,13 @@ async function main() {
     }
 
     workspaceId = workspace.id;
+    if (workspace.plan !== "growth") {
+      await db
+        .update(workspaces)
+        .set({ plan: "growth" })
+        .where(eq(workspaces.id, workspace.id));
+      console.log("Paket workspace demo dikembalikan ke Growth.");
+    }
     console.log(`Akun demo sudah ada: ${DEMO_EMAIL}`);
   } else {
     const passwordHash = await bcrypt.hash(DEMO_PASSWORD, 10);
@@ -73,6 +80,7 @@ async function main() {
           name: DEMO_WORKSPACE,
           ownerId: user.id,
           settings: DEFAULT_SETTINGS,
+          plan: "growth",
         })
         .returning({ id: workspaces.id });
 
@@ -108,7 +116,8 @@ async function main() {
         workspaceId,
         SAMPLE_FILE,
         fs.readFileSync(samplePath),
-        DEFAULT_SETTINGS
+        DEFAULT_SETTINGS,
+        "growth"
       );
       console.log(
         `Data demo diimpor: ${summary.validCount} baris valid, ${summary.customers} pelanggan.`

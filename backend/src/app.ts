@@ -3,6 +3,7 @@ import express from "express";
 import { env } from "./config/env";
 import { errorHandler, notFoundHandler } from "./middleware";
 import { authRouter } from "./routes/auth.routes";
+import { billingRouter } from "./routes/billing.routes";
 import { churnRouter } from "./routes/churn.routes";
 import { clvRouter } from "./routes/clv.routes";
 import { customerRouter } from "./routes/customer.routes";
@@ -34,6 +35,7 @@ app.use("/api/churn", churnRouter);
 app.use("/api/clv", clvRouter);
 app.use("/api/recommendations", recommendationRouter);
 app.use("/api/settings", settingsRouter);
+app.use("/api/billing", billingRouter);
 
 app.use(notFoundHandler);
 app.use(errorHandler);

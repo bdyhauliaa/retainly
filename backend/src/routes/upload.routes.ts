@@ -1,5 +1,5 @@
-import { Router } from "express";
-import { desc, eq } from "drizzle-orm";
+import { Router, type RequestHandler } from "express";
+import { desc, eq, sql } from "drizzle-orm";
 import fs from "node:fs";
 import path from "node:path";
 import { db } from "../db/client";
@@ -7,6 +7,7 @@ import { uploads, workspaces } from "../db/schema";
 import { asyncHandler, getAuth, requireAuth } from "../middleware";
 import { uploadCsv } from "../middleware/upload";
 import { importTransactions } from "../services/import.service";
+import { assertUploadLimit, resolvePlanId } from "../services/plans";
 import { badRequest, notFound } from "../utils/http";
 import { uuidSchema } from "../utils/validation";
 
@@ -17,6 +18,18 @@ uploadRouter.use(requireAuth);
 const templatePath = () =>
   path.resolve(process.cwd(), "data", "samples", "template_transaksi.csv");
 
+const samplePath = () =>
+  path.resolve(process.cwd(), "data", "samples", "sample_retainly.csv");
+
+const sendCsv = (res: Parameters<RequestHandler>[1], filePath: string, filename: string) => {
+  res.setHeader("Content-Type", "text/csv; charset=utf-8");
+  res.setHeader(
+    "Content-Disposition",
+    `attachment; filename="${filename}"`
+  );
+  res.send("\uFEFF" + fs.readFileSync(filePath, "utf-8"));
+};
+
 uploadRouter.get(
   "/template",
   asyncHandler(async (_req, res) => {
@@ -26,12 +39,20 @@ uploadRouter.get(
       throw notFound("Template belum tersedia di server.");
     }
 
-    res.setHeader("Content-Type", "text/csv; charset=utf-8");
-    res.setHeader(
-      "Content-Disposition",
-      'attachment; filename="template_transaksi.csv"'
-    );
-    res.send("\uFEFF" + fs.readFileSync(filePath, "utf-8"));
+    sendCsv(res, filePath, "template_transaksi.csv");
+  })
+);
+
+uploadRouter.get(
+  "/sample",
+  asyncHandler(async (_req, res) => {
+    const filePath = samplePath();
+
+    if (!fs.existsSync(filePath)) {
+      throw notFound("Contoh CSV belum tersedia di server.");
+    }
+
+    sendCsv(res, filePath, "sample_retainly.csv");
   })
 );
 
@@ -43,21 +64,33 @@ uploadRouter.post(
       throw badRequest("File CSV belum dipilih.");
     }
 
+    const workspaceId = getAuth(req).workspaceId;
     const [workspace] = await db
-      .select({ settings: workspaces.settings })
+      .select({ settings: workspaces.settings, plan: workspaces.plan })
       .from(workspaces)
-      .where(eq(workspaces.id, getAuth(req).workspaceId))
+      .where(eq(workspaces.id, workspaceId))
       .limit(1);
 
     if (!workspace) {
       throw notFound("Workspace tidak ditemukan.");
     }
 
+    const planId = resolvePlanId(workspace.plan);
+    const [uploadCount] = await db
+      .select({ count: sql<number>`count(*)::int` })
+      .from(uploads)
+      .where(
+        sql`${uploads.workspaceId} = ${workspaceId} and ${uploads.createdAt} >= date_trunc('month', now())`
+      );
+
+    assertUploadLimit(planId, uploadCount?.count ?? 0);
+
     const summary = await importTransactions(
-      getAuth(req).workspaceId,
+      workspaceId,
       req.file.originalname,
       req.file.buffer,
-      workspace.settings
+      workspace.settings,
+      planId
     );
 
     res.status(201).json(summary);

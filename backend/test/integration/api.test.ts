@@ -23,6 +23,21 @@ test("R6: alur API, settings, dan recompute", async () => {
     return fetch(`${base}${url}`, { ...init, headers });
   };
 
+  const uploadFixture = () => {
+    const form = new FormData();
+    form.append(
+      "file",
+      new Blob([fs.readFileSync(path.resolve("test", "fixtures", "integration.csv"))], {
+        type: "text/csv",
+      }),
+      "integration.csv"
+    );
+    return request("/api/uploads", {
+      method: "POST",
+      body: form,
+    });
+  };
+
   try {
     const health = await request("/api/health");
     assert.equal(health.status, 200);
@@ -51,6 +66,17 @@ test("R6: alur API, settings, dan recompute", async () => {
     assert.equal(register.status, 201);
     token = auth.token;
     assert.ok(auth.workspace?.id);
+    assert.equal(auth.workspace.plan, "free");
+
+    const initialBilling = await request("/api/billing");
+    const initialBillingBody: any = await initialBilling.json();
+    assert.equal(initialBilling.status, 200);
+    assert.equal(initialBillingBody.mode, "demo");
+    assert.equal(initialBillingBody.currentPlanId, "free");
+    assert.equal(initialBillingBody.isOwner, true);
+    assert.equal(initialBillingBody.plans.length, 4);
+    assert.equal(initialBillingBody.usage.customers, 0);
+    assert.equal(initialBillingBody.usage.uploadsThisMonth, 0);
 
     const wrongPassword = await fetch(`${base}/api/auth/login`, {
       method: "POST",
@@ -83,22 +109,48 @@ test("R6: alur API, settings, dan recompute", async () => {
     const invalidUuid = await request("/api/customers/not-a-uuid");
     assert.equal(invalidUuid.status, 400);
 
-    const form = new FormData();
-    form.append(
-      "file",
-      new Blob([fs.readFileSync(path.resolve("test", "fixtures", "integration.csv"))], {
-        type: "text/csv",
-      }),
-      "integration.csv"
-    );
-    const upload = await request("/api/uploads", {
-      method: "POST",
-      body: form,
-    });
+    const upload = await uploadFixture();
     const uploadBody: any = await upload.json();
     assert.equal(upload.status, 201);
     assert.equal(uploadBody.validCount, 5);
     assert.equal(uploadBody.customers, 3);
+
+    // Paket Free hanya mengizinkan 1 unggahan per bulan.
+    const blockedUpload = await uploadFixture();
+    const blockedUploadBody: any = await blockedUpload.json();
+    assert.equal(blockedUpload.status, 403);
+    assert.equal(blockedUploadBody.details.code, "PLAN_LIMIT");
+    assert.equal(blockedUploadBody.details.limitType, "uploads");
+
+    const invalidPlan = await request("/api/billing/plan", {
+      method: "PATCH",
+      body: JSON.stringify({ planId: "enterprise" }),
+    });
+    assert.equal(invalidPlan.status, 400);
+
+    const upgrade = await request("/api/billing/plan", {
+      method: "PATCH",
+      body: JSON.stringify({ planId: "growth" }),
+    });
+    const upgradeBody: any = await upgrade.json();
+    assert.equal(upgrade.status, 200);
+    assert.equal(upgradeBody.currentPlanId, "growth");
+    assert.equal(upgradeBody.usage.customers, 3);
+    assert.equal(upgradeBody.usage.uploadsThisMonth, 1);
+
+    const secondUpload = await uploadFixture();
+    const secondUploadBody: any = await secondUpload.json();
+    assert.equal(secondUpload.status, 201);
+    assert.equal(secondUploadBody.customers, 3);
+
+    const downgrade = await request("/api/billing/plan", {
+      method: "PATCH",
+      body: JSON.stringify({ planId: "free" }),
+    });
+    const downgradeBody: any = await downgrade.json();
+    assert.equal(downgrade.status, 200);
+    assert.equal(downgradeBody.currentPlanId, "free");
+    assert.equal(downgradeBody.usage.uploadsThisMonth, 2);
 
     const beforeChurn = await request("/api/churn/summary");
     const beforeChurnBody: any = await beforeChurn.json();

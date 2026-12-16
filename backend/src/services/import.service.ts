@@ -7,6 +7,7 @@ import {
   type WorkspaceSettings,
 } from "../db/schema";
 import { badRequest } from "../utils/http";
+import { assertCustomerLimit, DEFAULT_PLAN_ID, type PlanId } from "./plans";
 import { assignChurn } from "./analytics/churn";
 import { assignClv } from "./analytics/clv";
 import { assignRfm } from "./analytics/rfm";
@@ -85,7 +86,8 @@ export async function importTransactions(
   workspaceId: string,
   filename: string,
   buffer: Buffer,
-  settings: WorkspaceSettings
+  settings: WorkspaceSettings,
+  planId: PlanId = DEFAULT_PLAN_ID
 ): Promise<ImportSummary> {
   const parsed = parseCsv(buffer);
 
@@ -121,6 +123,7 @@ export async function importTransactions(
   }
 
   const { profiles, referenceDate } = buildProfiles(cleaned.orders, settings);
+  assertCustomerLimit(planId, profiles.length);
   const profileByExternalId = new Map(
     profiles.map((profile) => [profile.externalId, profile])
   );

@@ -1,9 +1,9 @@
-import { useCallback, useRef, useState, type DragEvent } from "react";
+import { useCallback, useEffect, useRef, useState, type DragEvent } from "react";
 import { Link } from "react-router-dom";
-import { ErrorNote, PageHeader } from "../components/Ui";
-import { api } from "../lib/api";
+import { ErrorNote } from "../components/Ui";
+import { api, ApiError } from "../lib/api";
 import { numberId, shortDate } from "../lib/format";
-import type { ImportSummary } from "../types";
+import type { BillingResponse, ImportSummary } from "../types";
 
 type ResultTab = "summary" | "errors" | "warnings";
 
@@ -62,11 +62,27 @@ const FIELD_ALIASES: Record<MappingField, string[]> = {
   status: ["status", "status_order", "order_status"],
 };
 
+const REQUIRED_COLUMNS = ["order_id", "order_date", "customer_id", "total"];
+const OPTIONAL_COLUMNS = ["customer_name", "phone", "product", "channel", "status"];
+
 const STEPS = [
   { title: "Pilih file", description: "Unggah CSV" },
   { title: "Pemetaan", description: "Cocokkan kolom" },
   { title: "Hasil", description: "Tinjau ringkasan" },
 ];
+
+const CheckIcon = ({ className = "h-3 w-3" }: { className?: string }) => (
+  <svg
+    className={className}
+    fill="none"
+    viewBox="0 0 24 24"
+    stroke="currentColor"
+    strokeWidth={2.4}
+    aria-hidden="true"
+  >
+    <path strokeLinecap="round" strokeLinejoin="round" d="m5 13 4 4L19 7" />
+  </svg>
+);
 
 const parseCsvLine = (line: string): string[] => {
   const result: string[] = [];
@@ -129,9 +145,17 @@ function IssueList({
 
   if (total === 0 && items.length === 0) {
     return (
-      <p className="py-8 text-center text-[11px] text-muted">
-        Tidak ada {tone === "error" ? "error" : "peringatan"} pada file ini.
-      </p>
+      <div className="flex flex-col items-center justify-center rounded-2xl border border-dashed border-line bg-white/40 py-8 text-center">
+        <span className="flex h-9 w-9 items-center justify-center rounded-full bg-[#E7F0DF] text-[#2F6B47]">
+          <CheckIcon className="h-4 w-4" />
+        </span>
+        <p className="mt-2 text-[11px] font-medium text-ink">
+          Tidak ada {tone === "error" ? "error" : "peringatan"} pada file ini.
+        </p>
+        <p className="mt-0.5 text-[9.5px] text-muted">
+          Semua baris yang lolos validasi siap dipakai.
+        </p>
+      </div>
     );
   }
 
@@ -182,10 +206,26 @@ export function Import() {
   const [dragging, setDragging] = useState(false);
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  const [planLimit, setPlanLimit] = useState(false);
+  const [billing, setBilling] = useState<BillingResponse | null>(null);
   const [summary, setSummary] = useState<ImportSummary | null>(null);
   const [resultTab, setResultTab] = useState<ResultTab>("summary");
   const [preview, setPreview] = useState<CsvPreview | null>(null);
   const [mapping, setMapping] = useState<Partial<Record<MappingField, string>>>({});
+
+  const loadBilling = useCallback(() => {
+    api
+      .get<BillingResponse>("/billing")
+      .then((data) => setBilling(data))
+      .catch(() => undefined);
+  }, []);
+
+  useEffect(() => {
+    loadBilling();
+  }, [loadBilling]);
+
+  const currentPlan =
+    billing?.plans.find((plan) => plan.id === billing.currentPlanId) ?? null;
 
   const autoMap = (headers: string[]) => {
     const next: Partial<Record<MappingField, string>> = {};
@@ -228,6 +268,7 @@ export function Import() {
 
   const pickFile = (next: File | null) => {
     setError(null);
+    setPlanLimit(false);
     setSummary(null);
     setFile(next);
     setPreview(null);
@@ -282,6 +323,7 @@ export function Import() {
     }
     setLoading(true);
     setError(null);
+    setPlanLimit(false);
 
     try {
       const form = new FormData();
@@ -295,7 +337,14 @@ export function Import() {
       setResultTab(
         result.errorTotal > 0 ? "errors" : result.warningTotal > 0 ? "warnings" : "summary"
       );
+      loadBilling();
     } catch (err) {
+      const details = err instanceof ApiError ? err.details : undefined;
+      const isPlanLimit =
+        typeof details === "object" &&
+        details !== null &&
+        (details as { code?: string }).code === "PLAN_LIMIT";
+      setPlanLimit(isPlanLimit);
       setError(err instanceof Error ? err.message : "Gagal mengunggah");
     } finally {
       setLoading(false);
@@ -310,57 +359,186 @@ export function Import() {
     }
   }, []);
 
+  const handleSample = useCallback(async () => {
+    try {
+      await api.download("/uploads/sample", "sample_retainly.csv");
+    } catch (err) {
+      setError(err instanceof Error ? err.message : "Gagal mengunduh contoh CSV");
+    }
+  }, []);
+
   const currentStep = summary ? 2 : file ? 1 : 0;
+  const validWidth =
+    summary && summary.rowCount > 0
+      ? (summary.validCount / summary.rowCount) * 100
+      : 0;
+  const discardWidth =
+    summary && summary.rowCount > 0
+      ? (summary.discardedCount / summary.rowCount) * 100
+      : 0;
+  const validShare =
+    summary && summary.rowCount > 0
+      ? Math.round((summary.validCount / summary.rowCount) * 100)
+      : 0;
 
   return (
     <>
-      <PageHeader
-        title="Impor data"
-        description="Unggah riwayat transaksi; Retainly akan membersihkan data dan menghitung analitik."
-        action={
-          <button type="button" className="btn-secondary" onClick={handleTemplate}>
+      <section className="mb-5 flex flex-wrap items-end justify-between gap-4">
+        <div>
+          <span className="inline-flex items-center gap-2 rounded-full border border-line bg-white/60 px-2.5 py-1 text-[9px] font-semibold uppercase tracking-[0.14em] text-muted">
+            <span className="h-1.5 w-1.5 rounded-full bg-forest" />
+            Impor Data
+          </span>
+          <h1 className="mt-2.5 font-display text-[28px] font-bold leading-tight tracking-[-0.025em] text-ink">
+            Impor data
+          </h1>
+          <p className="mt-1.5 max-w-xl text-[12px] leading-relaxed text-muted">
+            Unggah riwayat transaksi; Retainly akan membersihkan data dan
+            menghitung analitik RFM, churn, serta CLV untuk workspace ini.
+          </p>
+        </div>
+        <div className="flex flex-wrap items-center gap-2">
+          <button type="button" className="btn-secondary" onClick={handleSample}>
+            <svg className="h-3.5 w-3.5" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={1.9}>
+              <path strokeLinecap="round" strokeLinejoin="round" d="M12 4v12m0 0 4-4m-4 4-4-4M4 20h16" />
+            </svg>
+            Contoh CSV
+          </button>
+          <button type="button" className="btn-primary" onClick={handleTemplate}>
+            <svg className="h-3.5 w-3.5" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={1.9}>
+              <path strokeLinecap="round" strokeLinejoin="round" d="M14 3H7a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V8l-5-5Zm0 0v5h5M9 13h6M9 17h4" />
+            </svg>
             Template CSV
           </button>
-        }
-      />
+        </div>
+      </section>
 
-      {error ? <ErrorNote message={error} /> : null}
+      {billing && currentPlan ? (
+        <div className="mb-4 flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-line bg-white/65 px-4 py-3">
+          <div className="flex flex-wrap items-center gap-x-3 gap-y-1.5 text-[10.5px] text-muted">
+            <span className="inline-flex items-center gap-1.5 rounded-full bg-limeSoft px-2.5 py-1 text-[9.5px] font-semibold text-forest">
+              <span className="h-1.5 w-1.5 rounded-full bg-forest" />
+              Paket {currentPlan.name}
+            </span>
+            <span>
+              Batas{" "}
+              <strong className="font-semibold text-ink">
+                {numberId(currentPlan.maxCustomers)} pelanggan
+              </strong>
+            </span>
+            <span className="hidden text-lineStrong sm:inline">·</span>
+            <span>
+              {currentPlan.maxUploadsPerMonth === null
+                ? `Unggah CSV tak dibatasi (${numberId(billing.usage.uploadsThisMonth)} unggahan bulan ini)`
+                : `${numberId(billing.usage.uploadsThisMonth)} / ${numberId(currentPlan.maxUploadsPerMonth)} unggahan bulan ini`}
+            </span>
+          </div>
+          <Link
+            to="/pricing"
+            className="text-[10.5px] font-semibold text-forest hover:underline"
+          >
+            Lihat Paket & Harga →
+          </Link>
+        </div>
+      ) : null}
 
-      <div className="mb-4 flex flex-wrap items-center gap-2 rounded-2xl border border-line bg-white/70 px-4 py-3">
-        {STEPS.map((step, index) => {
-          const done = index < currentStep;
-          const active = index === currentStep;
-          return (
-            <div key={step.title} className="flex items-center gap-2">
-              <div className="flex items-center gap-2.5">
+      {error ? (
+        <div className="mb-4">
+          {planLimit ? (
+            <div className="flex flex-wrap items-center gap-3 rounded-xl border border-[#E8C9C6] bg-[#F7E3E1] px-4 py-3 text-[11.5px] text-[#B42318]">
+              <svg className="h-4 w-4 shrink-0" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2}>
+                <path strokeLinecap="round" strokeLinejoin="round" d="M12 9v4m0 4h.01M10.3 3.9 2.4 17.4A2 2 0 0 0 4.1 20h15.8a2 2 0 0 0 1.7-2.6L13.7 3.9a2 2 0 0 0-3.4 0Z" />
+              </svg>
+              <span className="flex-1">{error}</span>
+              <Link
+                to="/pricing"
+                className="rounded-lg border border-[#D9B3AF] bg-white px-2.5 py-1 text-[10.5px] font-semibold text-[#B42318]"
+              >
+                Lihat Paket & Harga
+              </Link>
+            </div>
+          ) : (
+            <ErrorNote message={error} />
+          )}
+        </div>
+      ) : null}
+
+      <div className="mb-4 rounded-[22px] border border-line bg-white/70 p-2 shadow-card">
+        <div className="grid gap-1.5 sm:grid-cols-3">
+          {STEPS.map((step, index) => {
+            const done = index < currentStep;
+            const active = index === currentStep;
+            return (
+              <div
+                key={step.title}
+                className={`flex items-center gap-2.5 rounded-2xl px-3 py-2.5 transition ${
+                  active
+                    ? "bg-forest text-white shadow-[0_12px_24px_-18px_rgba(17,26,21,0.85)]"
+                    : done
+                      ? "bg-limeSoft/65"
+                      : "bg-transparent"
+                }`}
+              >
                 <span
-                  className={`flex h-7 w-7 items-center justify-center rounded-full text-[10px] font-bold ${
-                    done
-                      ? "bg-ok text-white"
-                      : active
-                        ? "bg-royal text-white"
+                  className={`flex h-7 w-7 shrink-0 items-center justify-center rounded-full text-[10px] font-bold ${
+                    active
+                      ? "bg-lime text-forestDeep"
+                      : done
+                        ? "bg-forest text-lime"
                         : "bg-soft text-muted"
                   }`}
                 >
-                  {done ? "✓" : index + 1}
+                  {done ? <CheckIcon className="h-3 w-3" /> : index + 1}
                 </span>
-                <div>
-                  <p className={`text-[11px] font-semibold ${active || done ? "text-ink" : "text-muted"}`}>
+                <div className="min-w-0">
+                  <p
+                    className={`text-[11px] font-semibold ${
+                      active
+                        ? "text-white"
+                        : done
+                          ? "text-ink"
+                          : "text-muted"
+                    }`}
+                  >
                     {step.title}
                   </p>
-                  <p className="text-[9.5px] text-muted">{step.description}</p>
+                  <p
+                    className={`text-[9.5px] ${
+                      active ? "text-white/55" : "text-muted"
+                    }`}
+                  >
+                    {step.description}
+                  </p>
                 </div>
               </div>
-              {index < STEPS.length - 1 ? (
-                <span className={`mx-1 h-px w-8 sm:w-16 ${done ? "bg-ok/40" : "bg-line"}`} />
-              ) : null}
-            </div>
-          );
-        })}
+            );
+          })}
+        </div>
       </div>
 
-      <div className="grid gap-3 lg:grid-cols-[1.5fr_1fr]">
-        <div className="card p-5">
+      <div className="grid gap-3 lg:grid-cols-[1.45fr_1fr]">
+        <div className="card p-4 sm:p-5">
+          <div className="mb-3.5 flex items-center justify-between gap-2">
+            <div className="flex items-center gap-2.5">
+              <span className="flex h-8 w-8 items-center justify-center rounded-xl bg-limeSoft text-forest">
+                <svg className="h-4 w-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={1.8}>
+                  <path strokeLinecap="round" strokeLinejoin="round" d="M12 16V4m0 0 4 4m-4-4L8 8M4 16v3a1 1 0 0 0 1 1h14a1 1 0 0 0 1-1v-3" />
+                </svg>
+              </span>
+              <div>
+                <h2 className="font-display text-[14px] font-bold text-ink">
+                  Unggah file transaksi
+                </h2>
+                <p className="text-[10px] text-muted">
+                  CSV riwayat order pelanggan
+                </p>
+              </div>
+            </div>
+            <span className="rounded-full bg-[#F1EDE3] px-2.5 py-1 text-[9px] font-semibold text-muted">
+              Langkah 1
+            </span>
+          </div>
+
           <label
             onDragOver={(event) => {
               event.preventDefault();
@@ -368,10 +546,12 @@ export function Import() {
             }}
             onDragLeave={() => setDragging(false)}
             onDrop={handleDrop}
-            className={`flex cursor-pointer flex-col items-center justify-center gap-3 rounded-2xl border border-dashed px-6 py-12 text-center transition ${
+            className={`relative flex cursor-pointer flex-col items-center justify-center gap-3 overflow-hidden rounded-[22px] border border-dashed px-5 py-11 text-center transition sm:px-6 sm:py-12 ${
               dragging
-                ? "border-royal bg-royalSoft"
-                : "border-[#D5D0C2] bg-[#F4F1E8] hover:border-royal/40 hover:bg-royalSoft/40"
+                ? "border-forest bg-limeSoft/70 shadow-[inset_0_0_0_1px_rgba(36,64,47,0.12)]"
+                : file
+                  ? "border-forest/30 bg-limeSoft/35 hover:border-forest/45"
+                  : "border-[#D5D0C2] bg-[#F4F1E8] hover:border-forest/35 hover:bg-limeSoft/35"
             }`}
           >
             <input
@@ -381,34 +561,83 @@ export function Import() {
               className="hidden"
               onChange={(event) => pickFile(event.target.files?.[0] ?? null)}
             />
-            <span className="flex h-12 w-12 items-center justify-center rounded-2xl bg-white text-royal shadow-card">
-              <svg className="h-5 w-5" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={1.8}>
-                <path strokeLinecap="round" strokeLinejoin="round" d="M12 16V4m0 0 4 4m-4-4L8 8M4 16v3a1 1 0 0 0 1 1h14a1 1 0 0 0 1-1v-3" />
-              </svg>
-            </span>
-            <div>
-              <span className="text-[13px] font-semibold text-ink">
-                {file ? file.name : "Letakkan CSV di sini"}
-              </span>
-              <p className="mt-1 text-[10.5px] text-muted">
-                atau klik untuk memilih file · maksimal 20 MB
-              </p>
-            </div>
+
             {file ? (
-              <span className="rounded-full bg-white px-2.5 py-1 text-[10px] font-medium text-muted">
-                {(file.size / 1024).toFixed(1)} KB
-              </span>
-            ) : null}
+              <>
+                <span className="flex h-14 w-14 items-center justify-center rounded-2xl bg-forest text-lime shadow-[0_16px_30px_-20px_rgba(17,26,21,0.9)]">
+                  <svg className="h-6 w-6" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={1.8}>
+                    <path strokeLinecap="round" strokeLinejoin="round" d="M14 3H7a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V8l-5-5Zm0 0v5h5M9 13h6M9 17h4" />
+                  </svg>
+                </span>
+                <div className="max-w-full">
+                  <p className="truncate font-display text-[15px] font-bold text-ink">
+                    {file.name}
+                  </p>
+                  <p className="mt-1 text-[10px] text-muted">
+                    {(file.size / 1024).toFixed(1)} KB · klik untuk mengganti file
+                  </p>
+                </div>
+                <span className="inline-flex items-center gap-1.5 rounded-full border border-forest/15 bg-white px-2.5 py-1 text-[9.5px] font-semibold text-forest">
+                  <CheckIcon className="h-3 w-3" />
+                  File siap diproses
+                </span>
+              </>
+            ) : (
+              <>
+                <span className="flex h-16 w-16 items-center justify-center rounded-[20px] bg-forest text-lime shadow-[0_16px_30px_-18px_rgba(17,26,21,0.9)]">
+                  <svg className="h-6 w-6" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={1.8}>
+                    <path strokeLinecap="round" strokeLinejoin="round" d="M12 16V4m0 0 4 4m-4-4L8 8M4 16v3a1 1 0 0 0 1 1h14a1 1 0 0 0 1-1v-3" />
+                  </svg>
+                </span>
+                <div>
+                  <p className="font-display text-[15px] font-bold text-ink">
+                    {dragging
+                      ? "Lepaskan file di sini"
+                      : "Tarik & lepas file CSV di sini"}
+                  </p>
+                  <p className="mt-1 text-[10.5px] text-muted">
+                    atau{" "}
+                    <span className="font-semibold text-forest">
+                      klik untuk memilih file
+                    </span>{" "}
+                    dari perangkat
+                  </p>
+                </div>
+                <div className="flex flex-wrap justify-center gap-1.5 text-[9.5px] text-muted">
+                  <span className="rounded-full border border-line bg-white/70 px-2 py-0.5">
+                    Format .csv
+                  </span>
+                  <span className="rounded-full border border-line bg-white/70 px-2 py-0.5">
+                    Maks 20 MB
+                  </span>
+                  <span className="rounded-full border border-line bg-white/70 px-2 py-0.5">
+                    UTF-8 disarankan
+                  </span>
+                </div>
+              </>
+            )}
           </label>
 
           <div className="mt-4 flex flex-wrap items-center gap-2">
             <button
               type="button"
-              className="btn-primary"
+              className="btn-primary min-w-[168px]"
               onClick={handleUpload}
               disabled={!file || loading || !mappingComplete}
             >
-              {loading ? "Memproses…" : "Unggah dan proses"}
+              {loading ? (
+                <>
+                  <span className="h-3.5 w-3.5 animate-spin rounded-full border-2 border-white/35 border-t-white" />
+                  Memproses…
+                </>
+              ) : (
+                <>
+                  <svg className="h-3.5 w-3.5" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2}>
+                    <path strokeLinecap="round" strokeLinejoin="round" d="M12 16V4m0 0 4 4m-4-4L8 8M4 16v3a1 1 0 0 0 1 1h14a1 1 0 0 0 1-1v-3" />
+                  </svg>
+                  Unggah dan proses
+                </>
+              )}
             </button>
             {file ? (
               <button
@@ -432,23 +661,30 @@ export function Import() {
           </div>
         </div>
 
-        <div className="card p-5">
+        <div className="card p-4 sm:p-5">
           {preview ? (
             <>
               <div className="flex items-start justify-between gap-2">
-                <div>
-                  <h2 className="font-display text-[14px] font-bold text-ink">
-                    Pemetaan kolom
-                  </h2>
-                  <p className="mt-1 text-[10.5px] leading-relaxed text-muted">
-                    Cocokkan header CSV ke kolom Retainly. Kolom yang tidak dipakai
-                    akan diabaikan.
-                  </p>
+                <div className="flex items-start gap-2.5">
+                  <span className="mt-0.5 flex h-8 w-8 shrink-0 items-center justify-center rounded-xl bg-limeSoft text-forest">
+                    <svg className="h-4 w-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={1.8}>
+                      <path strokeLinecap="round" strokeLinejoin="round" d="M4 6h16M4 12h16M4 18h10" />
+                    </svg>
+                  </span>
+                  <div>
+                    <h2 className="font-display text-[14px] font-bold text-ink">
+                      Pemetaan kolom
+                    </h2>
+                    <p className="mt-0.5 text-[10.5px] leading-relaxed text-muted">
+                      Cocokkan header CSV ke kolom Retainly. Kolom yang tidak
+                      dipakai akan diabaikan.
+                    </p>
+                  </div>
                 </div>
                 <span
-                  className={`rounded-full px-2.5 py-1 text-[10px] font-semibold ${
+                  className={`shrink-0 rounded-full px-2.5 py-1 text-[9.5px] font-semibold ${
                     mappingComplete
-                      ? "bg-[#E7F0DF] text-[#2F6B47]"
+                      ? "bg-limeSoft text-forest"
                       : "bg-[#F7E3E1] text-[#B42318]"
                   }`}
                 >
@@ -456,15 +692,23 @@ export function Import() {
                 </span>
               </div>
 
-              <div className="mt-4 grid gap-3 sm:grid-cols-2">
+              <p className="mt-4 text-[9px] font-semibold uppercase tracking-[0.1em] text-muted">
+                Wajib dipetakan
+              </p>
+              <div className="mt-2 grid gap-3 sm:grid-cols-2">
                 {REQUIRED_FIELDS.map((field) => (
                   <div key={field}>
                     <label className="label" htmlFor={`map-${field}`}>
-                      {FIELD_LABELS[field]} *
+                      {FIELD_LABELS[field]}{" "}
+                      <span className="text-[#B42318]">*</span>
                     </label>
                     <select
                       id={`map-${field}`}
-                      className="input"
+                      className={`input ${
+                        mapping[field]
+                          ? ""
+                          : "border-[#E8C9C6] bg-[#FFF9F8]"
+                      }`}
                       value={mapping[field] ?? ""}
                       onChange={(event) =>
                         setMapping((current) => ({
@@ -484,11 +728,12 @@ export function Import() {
                 ))}
               </div>
 
-              <details className="mt-3">
-                <summary className="cursor-pointer text-[10.5px] font-semibold text-muted">
+              <details className="mt-3 rounded-xl border border-line bg-[#F4F1E8]/70 px-3.5 py-2.5">
+                <summary className="flex cursor-pointer list-none items-center justify-between text-[10.5px] font-semibold text-muted">
                   Kolom opsional
+                  <span className="text-[10px] text-muted">▾</span>
                 </summary>
-                <div className="mt-2 grid gap-3 sm:grid-cols-2">
+                <div className="mt-3 grid gap-3 sm:grid-cols-2">
                   {OPTIONAL_FIELDS.map((field) => (
                     <div key={field}>
                       <label className="label" htmlFor={`map-${field}`}>
@@ -496,7 +741,7 @@ export function Import() {
                       </label>
                       <select
                         id={`map-${field}`}
-                        className="input"
+                        className="input bg-white"
                         value={mapping[field] ?? ""}
                         onChange={(event) =>
                           setMapping((current) => ({
@@ -518,19 +763,24 @@ export function Import() {
               </details>
 
               {duplicateMapping ? (
-                <p className="mt-3 text-[10px] font-medium text-[#B42318]">
+                <p className="mt-3 rounded-xl border border-[#E8C9C6] bg-[#F7E3E1] px-3 py-2 text-[10px] font-medium text-[#B42318]">
                   Satu kolom CSV dipakai untuk lebih dari satu field. Pilih kolom
                   yang berbeda.
                 </p>
               ) : null}
 
               <div className="mt-4">
-                <p className="text-[9.5px] font-semibold uppercase tracking-[0.08em] text-muted">
-                  Preview 5 baris
-                </p>
+                <div className="flex items-center justify-between gap-2">
+                  <p className="text-[9.5px] font-semibold uppercase tracking-[0.08em] text-muted">
+                    Preview 5 baris
+                  </p>
+                  <span className="rounded-full bg-[#F1EDE3] px-2 py-0.5 text-[9px] font-medium text-muted">
+                    {preview.headers.length} kolom
+                  </span>
+                </div>
                 <div className="mt-2 max-h-48 overflow-auto rounded-xl border border-line">
                   <table className="min-w-full text-[9.5px]">
-                    <thead className="sticky top-0 bg-[#F4F1E8]">
+                    <thead className="sticky top-0 z-10 bg-[#F4F1E8]">
                       <tr>
                         {preview.headers.map((header) => (
                           <th key={header} className="th whitespace-nowrap py-2">
@@ -541,7 +791,10 @@ export function Import() {
                     </thead>
                     <tbody className="divide-y divide-[#E7E3D7]">
                       {preview.rows.map((row, rowIndex) => (
-                        <tr key={rowIndex}>
+                        <tr
+                          key={rowIndex}
+                          className="odd:bg-white/55 even:bg-[#F4F1E8]/30 hover:bg-limeSoft/25"
+                        >
                           {preview.headers.map((_, cellIndex) => (
                             <td
                               key={cellIndex}
@@ -559,45 +812,81 @@ export function Import() {
             </>
           ) : (
             <>
-              <h2 className="font-display text-[14px] font-bold text-ink">Format file</h2>
-              <p className="mt-1 text-[10.5px] leading-relaxed text-muted">
-                Gunakan header kolom berikut. Nama kolom tambahan akan diabaikan.
-              </p>
-
-              <h3 className="mt-4 text-[9.5px] font-semibold uppercase tracking-[0.08em] text-muted">
-                Wajib
-              </h3>
-              <div className="mt-2 flex flex-wrap gap-1.5">
-                {["order_id", "order_date", "customer_id", "total"].map((column) => (
-                  <span
-                    key={column}
-                    className="rounded-full bg-[#F8E9DA] px-2.5 py-1 text-[10px] font-semibold text-[#A65A1F]"
-                  >
-                    {column}
-                  </span>
-                ))}
+              <div className="flex items-start gap-2.5">
+                <span className="mt-0.5 flex h-8 w-8 shrink-0 items-center justify-center rounded-xl bg-limeSoft text-forest">
+                  <svg className="h-4 w-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={1.8}>
+                    <path strokeLinecap="round" strokeLinejoin="round" d="M14 3H7a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V8l-5-5Zm0 0v5h5" />
+                  </svg>
+                </span>
+                <div>
+                  <h2 className="font-display text-[14px] font-bold text-ink">
+                    Format file
+                  </h2>
+                  <p className="mt-0.5 text-[10.5px] leading-relaxed text-muted">
+                    Gunakan header kolom berikut. Nama kolom tambahan akan
+                    diabaikan.
+                  </p>
+                </div>
               </div>
 
-              <h3 className="mt-4 text-[9.5px] font-semibold uppercase tracking-[0.08em] text-muted">
-                Opsional
-              </h3>
-              <div className="mt-2 flex flex-wrap gap-1.5">
-                {["customer_name", "phone", "product", "channel", "status"].map((column) => (
-                  <span
-                    key={column}
-                    className="rounded-full bg-[#E7E6DE] px-2.5 py-1 text-[10px] font-medium text-[#58645A]"
-                  >
-                    {column}
-                  </span>
-                ))}
+              <div className="mt-4 rounded-xl border border-line bg-[#F4F1E8] p-3.5">
+                <div className="flex items-center justify-between gap-2">
+                  <h3 className="text-[9.5px] font-semibold uppercase tracking-[0.09em] text-muted">
+                    Wajib
+                  </h3>
+                  <span className="text-[9px] text-muted">4 kolom</span>
+                </div>
+                <div className="mt-2 flex flex-wrap gap-1.5">
+                  {REQUIRED_COLUMNS.map((column) => (
+                    <span
+                      key={column}
+                      className="rounded-full border border-[#EAD3BE] bg-[#F8E9DA] px-2.5 py-1 font-mono text-[9.5px] font-semibold text-[#A65A1F]"
+                    >
+                      {column}
+                    </span>
+                  ))}
+                </div>
+
+                <div className="mt-3.5 flex items-center justify-between gap-2">
+                  <h3 className="text-[9.5px] font-semibold uppercase tracking-[0.09em] text-muted">
+                    Opsional
+                  </h3>
+                  <span className="text-[9px] text-muted">5 kolom</span>
+                </div>
+                <div className="mt-2 flex flex-wrap gap-1.5">
+                  {OPTIONAL_COLUMNS.map((column) => (
+                    <span
+                      key={column}
+                      className="rounded-full border border-line bg-white/65 px-2.5 py-1 font-mono text-[9.5px] font-medium text-[#58645A]"
+                    >
+                      {column}
+                    </span>
+                  ))}
+                </div>
               </div>
 
-              <div className="mt-5 rounded-xl border border-line bg-[#F4F1E8] p-3.5">
-                <p className="text-[10px] font-semibold text-ink">Tips</p>
-                <p className="mt-1 text-[10px] leading-relaxed text-muted">
-                  Tanggal menerima format YYYY-MM-DD atau DD/MM/YYYY. Nominal boleh berupa
-                  angka dengan pemisah ribuan dan awalan Rp. Baris tidak valid akan
-                  dilaporkan, baris valid tetap diproses.
+              <div className="mt-4 overflow-hidden rounded-xl bg-forest p-3.5 text-white">
+                <div className="flex items-center justify-between gap-2">
+                  <p className="text-[9px] font-semibold uppercase tracking-[0.1em] text-lime">
+                    Contoh header
+                  </p>
+                  <span className="rounded-full bg-white/10 px-1.5 py-0.5 text-[8px] font-medium text-white/60">
+                    CSV
+                  </span>
+                </div>
+                <code className="mt-1.5 block break-all font-mono text-[9.5px] leading-relaxed text-white/75">
+                  order_id,order_date,customer_id,total,customer_name,phone,product,channel,status
+                </code>
+              </div>
+
+              <div className="mt-4 flex items-start gap-2 rounded-xl border border-[#D6E2CC] bg-limeSoft/50 px-3.5 py-3 text-[10px] leading-relaxed text-forest">
+                <span className="mt-0.5 flex h-4 w-4 shrink-0 items-center justify-center rounded-full bg-white/70 text-[9px] font-bold">
+                  i
+                </span>
+                <p>
+                  Tanggal menerima format YYYY-MM-DD atau DD/MM/YYYY. Nominal
+                  boleh berupa angka dengan pemisah ribuan dan awalan Rp. Baris
+                  tidak valid akan dilaporkan, baris valid tetap diproses.
                 </p>
               </div>
             </>
@@ -607,81 +896,204 @@ export function Import() {
 
       {summary ? (
         <div className="card mt-3 overflow-hidden">
-          <div className="flex flex-wrap items-center justify-between gap-3 border-b border-line px-5 py-4">
-            <div>
-              <h2 className="font-display text-[14px] font-bold text-ink">
-                {summary.filename}
-              </h2>
-              <p className="mt-0.5 text-[10.5px] text-muted">
-                Referensi data · {shortDate(summary.referenceDate)}
-              </p>
+          <div className="flex flex-wrap items-center justify-between gap-3 border-b border-line bg-gradient-to-r from-limeSoft/55 via-transparent to-transparent px-5 py-4">
+            <div className="flex items-center gap-3">
+              <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-2xl bg-forest text-lime shadow-[0_14px_26px_-18px_rgba(17,26,21,0.9)]">
+                <CheckIcon className="h-4 w-4" />
+              </span>
+              <div>
+                <div className="flex flex-wrap items-center gap-2">
+                  <h2 className="font-display text-[15px] font-bold text-ink">
+                    {summary.filename}
+                  </h2>
+                  <span className="rounded-full bg-limeSoft px-2 py-0.5 text-[9px] font-semibold text-forest">
+                    Selesai diproses
+                  </span>
+                </div>
+                <p className="mt-0.5 text-[10.5px] text-muted">
+                  Referensi data · {shortDate(summary.referenceDate)}
+                </p>
+              </div>
             </div>
             <Link to="/" className="btn-primary">
               Lihat ringkasan
+              <span aria-hidden="true">→</span>
             </Link>
           </div>
 
-          <div className="grid gap-3 px-5 py-4 sm:grid-cols-4">
-            {[
-              ["Dibaca", summary.rowCount, "baris"],
-              ["Valid", summary.validCount, "baris"],
-              ["Dibuang", summary.discardedCount, "baris"],
-              ["Pelanggan", summary.customers, "profil"],
-            ].map(([label, value, unit]) => (
-              <div key={String(label)} className="rounded-xl border border-line bg-[#F4F1E8] px-3.5 py-3">
-                <p className="text-[9px] font-semibold uppercase tracking-[0.08em] text-muted">
-                  {label}
+          <div className="grid gap-2.5 px-5 py-4 sm:grid-cols-2 xl:grid-cols-4">
+            <div className="rounded-2xl border border-line bg-[#F4F1E8] px-4 py-3.5">
+              <div className="flex items-center justify-between gap-2">
+                <p className="text-[9px] font-semibold uppercase tracking-[0.09em] text-muted">
+                  Dibaca
                 </p>
-                <p className="num mt-1 font-display text-[20px] font-bold text-ink">
-                  {numberId(Number(value))}
-                </p>
-                <p className="text-[9.5px] text-muted">{unit}</p>
+                <span className="flex h-7 w-7 items-center justify-center rounded-lg bg-white/70 text-muted">
+                  <svg className="h-3.5 w-3.5" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={1.8}>
+                    <path strokeLinecap="round" strokeLinejoin="round" d="M14 3H7a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V8l-5-5Zm0 0v5h5" />
+                  </svg>
+                </span>
               </div>
-            ))}
-          </div>
+              <p className="num mt-2 font-display text-[22px] font-bold leading-none text-ink">
+                {numberId(summary.rowCount)}
+              </p>
+              <p className="mt-1 text-[9.5px] text-muted">baris</p>
+            </div>
 
-          <div className="no-scrollbar flex gap-1 overflow-x-auto border-b border-line px-5">
-            {[
-              { key: "summary" as ResultTab, label: "Ringkasan" },
-              { key: "errors" as ResultTab, label: `Error (${summary.errorTotal})` },
-              { key: "warnings" as ResultTab, label: `Peringatan (${summary.warningTotal})` },
-            ].map((tab) => (
-              <button
-                key={tab.key}
-                type="button"
-                onClick={() => setResultTab(tab.key)}
-                className={`whitespace-nowrap border-b-2 px-3 py-2.5 text-[11px] font-semibold transition ${
-                  resultTab === tab.key
-                    ? "border-royal text-royal"
-                    : "border-transparent text-muted hover:text-ink"
+            <div className="rounded-2xl border border-[#C9DFBE] bg-limeSoft/45 px-4 py-3.5">
+              <div className="flex items-center justify-between gap-2">
+                <p className="text-[9px] font-semibold uppercase tracking-[0.09em] text-[#2F6B47]">
+                  Valid
+                </p>
+                <span className="flex h-7 w-7 items-center justify-center rounded-lg bg-white/70 text-forest">
+                  <CheckIcon className="h-3.5 w-3.5" />
+                </span>
+              </div>
+              <p className="num mt-2 font-display text-[22px] font-bold leading-none text-forest">
+                {numberId(summary.validCount)}
+              </p>
+              <p className="mt-1 text-[9.5px] text-[#4C6B57]">baris</p>
+            </div>
+
+            <div
+              className={`rounded-2xl border px-4 py-3.5 ${
+                summary.discardedCount > 0
+                  ? "border-[#EAD3BE] bg-[#FBF2E8]"
+                  : "border-line bg-[#F4F1E8]"
+              }`}
+            >
+              <div className="flex items-center justify-between gap-2">
+                <p
+                  className={`text-[9px] font-semibold uppercase tracking-[0.09em] ${
+                    summary.discardedCount > 0
+                      ? "text-[#A65A1F]"
+                      : "text-muted"
+                  }`}
+                >
+                  Dibuang
+                </p>
+                <span
+                  className={`flex h-7 w-7 items-center justify-center rounded-lg ${
+                    summary.discardedCount > 0
+                      ? "bg-white/70 text-[#A65A1F]"
+                      : "bg-white/70 text-muted"
+                  }`}
+                >
+                  <svg className="h-3.5 w-3.5" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={1.9}>
+                    <path strokeLinecap="round" strokeLinejoin="round" d="M5 12h14" />
+                  </svg>
+                </span>
+              </div>
+              <p
+                className={`num mt-2 font-display text-[22px] font-bold leading-none ${
+                  summary.discardedCount > 0 ? "text-[#8A4B18]" : "text-ink"
                 }`}
               >
-                {tab.label}
-              </button>
-            ))}
+                {numberId(summary.discardedCount)}
+              </p>
+              <p className="mt-1 text-[9.5px] text-muted">baris</p>
+            </div>
+
+            <div className="rounded-2xl border border-forestDeep bg-forest px-4 py-3.5 text-white shadow-[0_16px_30px_-22px_rgba(17,26,21,0.9)]">
+              <div className="flex items-center justify-between gap-2">
+                <p className="text-[9px] font-semibold uppercase tracking-[0.09em] text-lime">
+                  Pelanggan
+                </p>
+                <span className="flex h-7 w-7 items-center justify-center rounded-lg bg-lime/15 text-lime">
+                  <svg className="h-3.5 w-3.5" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={1.8}>
+                    <path strokeLinecap="round" strokeLinejoin="round" d="M16 19v-1a4 4 0 0 0-8 0v1M12 11a4 4 0 1 0 0-8 4 4 0 0 0 0 8Z" />
+                  </svg>
+                </span>
+              </div>
+              <p className="num mt-2 font-display text-[22px] font-bold leading-none text-lime">
+                {numberId(summary.customers)}
+              </p>
+              <p className="mt-1 text-[9.5px] text-white/50">profil</p>
+            </div>
+          </div>
+
+          {summary.rowCount > 0 ? (
+            <div className="px-5 pb-4">
+              <div className="flex items-center justify-between gap-2 text-[9.5px] text-muted">
+                <span>Komposisi baris</span>
+                <span className="num">
+                  {numberId(validShare)}% valid ·{" "}
+                  {numberId(summary.discardedCount)} dibuang
+                </span>
+              </div>
+              <div className="mt-2 flex h-2 overflow-hidden rounded-full bg-[#E7E6DE]">
+                <div
+                  className="h-full bg-forest transition-all"
+                  style={{ width: `${validWidth}%` }}
+                />
+                {summary.discardedCount > 0 ? (
+                  <div
+                    className="h-full bg-[#E0A061] transition-all"
+                    style={{ width: `${discardWidth}%` }}
+                  />
+                ) : null}
+              </div>
+            </div>
+          ) : null}
+
+          <div className="border-y border-line px-5 py-3">
+            <div className="no-scrollbar flex w-fit max-w-full gap-1 overflow-x-auto rounded-full bg-[#F1EDE3] p-1">
+              {[
+                { key: "summary" as ResultTab, label: "Ringkasan" },
+                {
+                  key: "errors" as ResultTab,
+                  label: `Error (${summary.errorTotal})`,
+                },
+                {
+                  key: "warnings" as ResultTab,
+                  label: `Peringatan (${summary.warningTotal})`,
+                },
+              ].map((tab) => (
+                <button
+                  key={tab.key}
+                  type="button"
+                  onClick={() => setResultTab(tab.key)}
+                  className={`whitespace-nowrap rounded-full px-3.5 py-1.5 text-[10.5px] font-semibold transition ${
+                    resultTab === tab.key
+                      ? "bg-forest text-white shadow-card"
+                      : "text-muted hover:text-ink"
+                  }`}
+                >
+                  {tab.label}
+                </button>
+              ))}
+            </div>
           </div>
 
           <div className="p-5">
             {resultTab === "summary" ? (
-              <div className="space-y-3">
-                <p className="text-[11.5px] leading-relaxed text-ink">
-                  {numberId(summary.validCount)} dari {numberId(summary.rowCount)} baris berhasil
-                  diproses menjadi {numberId(summary.customers)} profil pelanggan.
-                </p>
-                <div className="flex flex-wrap gap-2">
-                  <span className="rounded-full bg-[#E7F0DF] px-2.5 py-1 text-[10px] font-semibold text-[#2F6B47]">
-                    {numberId(summary.validCount)} valid
+              <div className="rounded-2xl border border-[#D6E2CC] bg-limeSoft/40 p-4">
+                <div className="flex items-start gap-3">
+                  <span className="mt-0.5 flex h-6 w-6 shrink-0 items-center justify-center rounded-full bg-white/75 text-forest">
+                    <CheckIcon className="h-3 w-3" />
                   </span>
-                  <span className="rounded-full bg-[#F7E3E1] px-2.5 py-1 text-[10px] font-semibold text-[#B42318]">
-                    {numberId(summary.errorTotal)} error
-                  </span>
-                  <span className="rounded-full bg-[#F8E9DA] px-2.5 py-1 text-[10px] font-semibold text-[#A65A1F]">
-                    {numberId(summary.warningTotal)} peringatan
-                  </span>
+                  <div>
+                    <p className="text-[11.5px] leading-relaxed text-ink">
+                      {numberId(summary.validCount)} dari{" "}
+                      {numberId(summary.rowCount)} baris berhasil diproses
+                      menjadi {numberId(summary.customers)} profil pelanggan.
+                    </p>
+                    <div className="mt-2.5 flex flex-wrap gap-1.5">
+                      <span className="rounded-full bg-white/75 px-2.5 py-1 text-[10px] font-semibold text-[#2F6B47]">
+                        {numberId(summary.validCount)} valid
+                      </span>
+                      <span className="rounded-full bg-[#F7E3E1] px-2.5 py-1 text-[10px] font-semibold text-[#B42318]">
+                        {numberId(summary.errorTotal)} error
+                      </span>
+                      <span className="rounded-full bg-[#F8E9DA] px-2.5 py-1 text-[10px] font-semibold text-[#A65A1F]">
+                        {numberId(summary.warningTotal)} peringatan
+                      </span>
+                    </div>
+                    <p className="mt-2.5 text-[10px] text-muted">
+                      Analitik RFM, churn, dan CLV sudah dihitung ulang untuk
+                      workspace ini.
+                    </p>
+                  </div>
                 </div>
-                <p className="text-[10px] text-muted">
-                  Analitik RFM, churn, dan CLV sudah dihitung ulang untuk workspace ini.
-                </p>
               </div>
             ) : resultTab === "errors" ? (
               <IssueList

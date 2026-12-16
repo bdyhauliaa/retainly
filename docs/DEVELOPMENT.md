@@ -97,7 +97,7 @@ routes/ → services/ → db/ → response JSON
 | `backend/src/services/csv/` | Parser & pembersihan CSV (R1–R2) | Rambat |
 | `backend/src/services/analytics/` | RFM, churn, retention, CLV (R3–R5) | Rambat |
 | `backend/src/db/` | Schema, koneksi, seed | Rambat |
-| `frontend/src/pages/` | 9 halaman (A1–A6 + Churn + Pengaturan) | Aulia |
+| `frontend/src/pages/` | Halaman fitur (A1–A6 + Churn + Paket & Harga + Pengaturan) + login/register | Aulia |
 | `frontend/src/components/` | Layout, kartu, badge | Aulia |
 | `frontend/src/lib/` | API client, auth context, formatter | Aulia |
 
@@ -124,6 +124,8 @@ routes/ → services/ → db/ → response JSON
 | GET | `/api/recommendations/export` | CSV kontak + pesan sadar status churn |
 | GET | `/api/settings` | Lihat settings workspace |
 | PATCH | `/api/settings` | Ubah settings + recompute analitik |
+| GET | `/api/billing` | Paket aktif, katalog paket, penggunaan pelanggan & unggahan bulan ini |
+| PATCH | `/api/billing/plan` | Ubah paket workspace (owner, mode simulasi) |
 
 Semua endpoint kecuali auth butuh header `Authorization: Bearer <token>`.
 

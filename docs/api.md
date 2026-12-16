@@ -41,7 +41,7 @@ Kode status yang dipakai:
 |---|---|
 | 400 | Request tidak valid |
 | 401 | Token tidak ada/kedaluwarsa |
-| 403 | Bukan owner workspace |
+| 403 | Bukan owner workspace / batas paket (`details.code = "PLAN_LIMIT"`) |
 | 404 | Data/endpoint tidak ditemukan |
 | 409 | Data unik sudah ada |
 | 413 | File/payload terlalu besar |
@@ -70,7 +70,7 @@ Response `201`:
 {
   "token": "<jwt>",
   "user": { "id": "<uuid>", "email": "owner@example.com" },
-  "workspace": { "id": "<uuid>", "name": "Toko Contoh" }
+  "workspace": { "id": "<uuid>", "name": "Toko Contoh", "plan": "free" }
 }
 ```
 
@@ -102,6 +102,15 @@ Authorization: Bearer <token>
 ```http
 GET /api/uploads/template
 ```
+
+### Unduh contoh CSV
+
+```http
+GET /api/uploads/sample
+Authorization: Bearer <token>
+```
+
+Mengunduh `sample_retainly.csv` (16 pelanggan, 53 order) yang siap diimpor.
 
 ### Upload dan proses
 
@@ -140,6 +149,9 @@ Catatan:
   `total_amount`.
 - Ringkasan error/warning mengembalikan maksimal 50 contoh, ditambah agregat
   semua alasan.
+- Paket aktif membatasi unggahan per bulan dan jumlah pelanggan. Jika batas
+  terlampaui, API mengembalikan `403` dengan `details.code = "PLAN_LIMIT"`
+  (`details.limitType` = `uploads` atau `customers`).
 
 ## Dashboard dan pelanggan
 
@@ -218,6 +230,61 @@ Response `/api/clv` berisi `average`, `median`, `total`, `buckets`, `top`, dan:
   }
 }
 ```
+
+## Paket & billing (simulasi)
+
+### Lihat paket aktif
+
+```http
+GET /api/billing
+Authorization: Bearer <token>
+```
+
+Contoh response:
+
+```json
+{
+  "mode": "demo",
+  "currentPlanId": "growth",
+  "planStartedAt": "2026-12-16T10:55:25.506Z",
+  "isOwner": true,
+  "plans": [
+    {
+      "id": "growth",
+      "name": "Growth",
+      "price": 699000,
+      "tagline": "Untuk seller yang ingin menumbuhkan repeat order.",
+      "maxCustomers": 10000,
+      "maxUploadsPerMonth": null,
+      "features": ["Semua fitur Starter", "Estimasi CLV pelanggan"],
+      "recommended": true
+    }
+  ],
+  "usage": { "customers": 1068, "uploadsThisMonth": 0 }
+}
+```
+
+- `plans` selalu berisi empat paket: `free`, `starter`, `growth`, `pro`.
+- `maxUploadsPerMonth = null` berarti tidak dibatasi.
+- `mode: "demo"` menandakan pembayaran belum aktif; perubahan paket hanya
+  simulasi.
+
+### Ubah paket
+
+```http
+PATCH /api/billing/plan
+Content-Type: application/json
+Authorization: Bearer <token>
+```
+
+```json
+{ "planId": "pro" }
+```
+
+- Hanya owner workspace (`isOwner`).
+- Response sama dengan `GET /api/billing` setelah paket diperbarui.
+- Downgrade diperbolehkan; data lama tetap tersimpan dan batas baru dicek pada
+  unggahan berikutnya.
 
 ## Settings workspace
 
